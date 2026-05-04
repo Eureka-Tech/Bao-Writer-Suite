@@ -106,7 +106,7 @@ function get_user_templates(array $store, string $userId, array $default): array
 }
 
 /* ── routing ────────────────────────────────────────────────────────────── */
-$user = bao_require_auth_user();
+$user = bao_require_active_plan();
 $userId = (string)($user['id'] ?? '');
 $method = $_SERVER['REQUEST_METHOD'];
 

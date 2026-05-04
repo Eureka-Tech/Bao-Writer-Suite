@@ -288,3 +288,35 @@ function bao_require_auth_user(): array
     }
     return $user;
 }
+
+/**
+ * Like bao_require_auth_user() but also enforces an active paid plan.
+ * Uses the SERVER clock — the client PC clock is irrelevant.
+ *
+ * planStatus values:
+ *   'admin'  → always allowed (no expiry enforced)
+ *   'active' → allowed while planExpiresAt is 0 (unlimited) or in the future
+ *   anything else → blocked with 402
+ */
+function bao_require_active_plan(): array
+{
+    $user = bao_require_auth_user();          // 401 if not logged in
+
+    $status    = (string)($user['planStatus']    ?? 'none');
+    $expiresAt = (int)($user['planExpiresAt'] ?? 0);
+
+    if ($status === 'admin') {
+        return $user;                          // admins always pass
+    }
+
+    if ($status === 'active' && ($expiresAt === 0 || $expiresAt > time())) {
+        return $user;                          // valid active plan
+    }
+
+    bao_send_json(402, [
+        'error'        => 'plan_expired',
+        'message'      => 'Your plan has expired. Please renew to continue saving to the server.',
+        'planStatus'   => $status,
+        'planExpiresAt' => $expiresAt,
+    ]);
+}

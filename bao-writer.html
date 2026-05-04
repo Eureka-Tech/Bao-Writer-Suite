@@ -4157,6 +4157,9 @@
       await refreshAuthState({ silent: true });
       throw new Error('Login required for server notes');
     }
+    if (response.status === 402) {
+      throw new Error('plan_expired');
+    }
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`);
     }
@@ -4203,6 +4206,9 @@
     if (response.status === 401) {
       await refreshAuthState({ silent: true });
       throw new Error('Login required for server notes');
+    }
+    if (response.status === 402) {
+      throw new Error('plan_expired');
     }
 
     if (!response.ok) {
@@ -7555,7 +7561,12 @@
         // Keep data safe locally when server storage is unavailable.
         localStorage.setItem(getNoteKey(currentNoteSlot), content);
         localStorage.setItem(getNoteTimestampKey(currentNoteSlot), timestamp);
-        autosaveStatus.textContent = 'Autosave: server failed, saved local';
+        if (error && error.message === 'plan_expired') {
+          autosaveStatus.textContent = 'Autosave: plan expired — saved locally only';
+          if (autosaveStatus) autosaveStatus.title = 'Your subscription plan has expired. Renew to resume server saves.';
+        } else {
+          autosaveStatus.textContent = 'Autosave: server failed, saved local';
+        }
         updateNoteButtonTitles();
         return 'fallback';
       }

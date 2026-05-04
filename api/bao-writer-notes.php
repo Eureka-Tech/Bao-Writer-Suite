@@ -66,7 +66,7 @@ function get_note_storage_key(string $userId, string $platform, string $slot): s
 }
 
 /* ── routing ────────────────────────────────────────────────────────────── */
-$user = bao_require_auth_user();
+$user = bao_require_active_plan();
 $userId = (string)($user['id'] ?? '');
 
 $slot     = validate_slot($_GET['slot'] ?? '');
