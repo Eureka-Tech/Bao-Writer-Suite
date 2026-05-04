@@ -8,26 +8,30 @@
 <!--
   BAO WRITER HOSTED DEPLOYMENT REMINDER
   -------------------------------------
-  Production URL example: https://baoschmidt.com/edit/
+  Production URL example: https://baoschmidt.com/writer/
 
   Expected folder layout under site root:
-    /edit/bao-writer.html
-    /edit/api/bao-writer-notes.php
-    /edit/api/bao-writer-templates.php
-    /edit/api/bao-writer-images.php
-    /edit/writer-img/
-    /edit/_data/   (JSON persistence, blocked by _data/.htaccess)
+    /writer/bao-writer.html
+    /writer/api/bao-writer-notes.php
+    /writer/api/bao-writer-templates.php
+    /writer/api/bao-writer-images.php
+    /writer/api/bao-writer-auth-login.php
+    /writer/api/bao-writer-auth-register.php
+    /writer/api/bao-writer-auth-logout.php
+    /writer/api/bao-writer-auth-me.php
+    /writer/writer-img/
+    /writer/_data/   (JSON persistence, blocked by _data/.htaccess)
 
   Default endpoint globals below make new browsers work without manual setup.
   Hosted Endpoints UI can still override per-browser via localStorage.
 -->
 
 <script>
-  // Default hosted API endpoints for /edit/ deployment.
+  // Default hosted API endpoints for /writer/ deployment.
   // Users can still override these per-browser via the Hosted Endpoints panel.
-  window.BAO_WRITER_NOTES_ENDPOINT = window.BAO_WRITER_NOTES_ENDPOINT || '/edit/api/bao-writer-notes.php';
-  window.BAO_WRITER_TEMPLATES_ENDPOINT = window.BAO_WRITER_TEMPLATES_ENDPOINT || '/edit/api/bao-writer-templates.php';
-  window.BAO_WRITER_IMAGES_ENDPOINT = window.BAO_WRITER_IMAGES_ENDPOINT || '/edit/api/bao-writer-images.php';
+  window.BAO_WRITER_NOTES_ENDPOINT = window.BAO_WRITER_NOTES_ENDPOINT || '/writer/api/bao-writer-notes.php';
+  window.BAO_WRITER_TEMPLATES_ENDPOINT = window.BAO_WRITER_TEMPLATES_ENDPOINT || '/writer/api/bao-writer-templates.php';
+  window.BAO_WRITER_IMAGES_ENDPOINT = window.BAO_WRITER_IMAGES_ENDPOINT || '/writer/api/bao-writer-images.php';
 </script>
 
 <!-- PDF export library -->
@@ -2364,6 +2368,10 @@
     <div class="status-group">
       <span id="stat-lastfile" title="Last opened file">--</span>
     </div>
+    <span class="status-divider">|</span>
+    <div class="status-group">
+      <span id="stat-account" title="Server account state">Account: guest</span>
+    </div>
     <span class="status-divider" id="link-divider" style="display:none;">|</span>
     <div class="status-group" id="link-preview-group" style="display:none;">
       <span id="stat-link" style="color: #60a5fa; font-size: 11px; cursor: pointer;">--</span>
@@ -2657,21 +2665,33 @@
           <div class="toolbox-sub" data-hint-title="Use this if Bao Writer is hosted under a subfolder and the default /api paths are wrong.">Set explicit server paths for notes, templates, and image library.</div>
           <div class="manager-row">
             <label class="toolbox-sub" style="min-width:90px;">Notes API</label>
-            <input type="text" id="template-notes-endpoint" placeholder="/edit/api/writer-api/bao-writer-notes" style="min-width: 420px; flex: 1;" />
+            <input type="text" id="template-notes-endpoint" placeholder="/writer/api/bao-writer-notes.php" style="min-width: 420px; flex: 1;" />
           </div>
           <div class="manager-row">
             <label class="toolbox-sub" style="min-width:90px;">Templates API</label>
-            <input type="text" id="template-templates-endpoint" placeholder="/edit/api/writer-api/bao-writer-templates" style="min-width: 420px; flex: 1;" />
+            <input type="text" id="template-templates-endpoint" placeholder="/writer/api/bao-writer-templates.php" style="min-width: 420px; flex: 1;" />
           </div>
           <div class="manager-row">
             <label class="toolbox-sub" style="min-width:90px;">Images API</label>
-            <input type="text" id="template-images-endpoint" placeholder="/edit/api/writer-api/bao-writer-images" style="min-width: 420px; flex: 1;" />
+            <input type="text" id="template-images-endpoint" placeholder="/writer/api/bao-writer-images.php" style="min-width: 420px; flex: 1;" />
           </div>
           <div class="manager-row">
             <button class="btn btn-primary" id="template-endpoints-save-btn">Save Endpoints</button>
             <button class="btn" id="template-endpoints-test-btn">Test Endpoints</button>
             <button class="btn" id="template-endpoints-reset-btn">Reset Defaults</button>
           </div>
+          <div class="manager-row">
+            <label class="toolbox-sub" style="min-width:90px;">Account</label>
+            <input type="email" id="writer-auth-email" placeholder="Email" style="min-width: 220px;" />
+            <input type="password" id="writer-auth-password" placeholder="Password" style="min-width: 220px;" />
+          </div>
+          <div class="manager-row">
+            <button class="btn btn-primary" id="writer-auth-login-btn">Login</button>
+            <button class="btn" id="writer-auth-register-btn">Register</button>
+            <button class="btn" id="writer-auth-logout-btn">Logout</button>
+            <button class="btn" id="writer-auth-refresh-btn">Check Session</button>
+          </div>
+          <div class="toolbox-sub" id="writer-auth-msg"></div>
           <div class="contextual-hint" data-hint-title="Saved here means browser settings only. Your hosted server still needs those routes to exist.">These settings remove the guesswork when Bao Writer is hosted in a subfolder.</div>
           <div class="toolbox-sub" id="template-endpoints-msg"></div>
         </div>
@@ -3464,6 +3484,13 @@
   const templateEndpointsTestBtn = document.getElementById('template-endpoints-test-btn');
   const templateEndpointsResetBtn = document.getElementById('template-endpoints-reset-btn');
   const templateEndpointsMsg = document.getElementById('template-endpoints-msg');
+  const writerAuthEmailInput = document.getElementById('writer-auth-email');
+  const writerAuthPasswordInput = document.getElementById('writer-auth-password');
+  const writerAuthLoginBtn = document.getElementById('writer-auth-login-btn');
+  const writerAuthRegisterBtn = document.getElementById('writer-auth-register-btn');
+  const writerAuthLogoutBtn = document.getElementById('writer-auth-logout-btn');
+  const writerAuthRefreshBtn = document.getElementById('writer-auth-refresh-btn');
+  const writerAuthMsg = document.getElementById('writer-auth-msg');
   const templateJsonEditor = document.getElementById('template-json-editor');
   const templateSaveJsonBtn = document.getElementById('template-save-json-btn');
   const templateValidateJsonBtn = document.getElementById('template-validate-json-btn');
@@ -3472,6 +3499,7 @@
   const templateImportJsonBtn = document.getElementById('template-import-json-btn');
   const templateImportJsonFile = document.getElementById('template-import-json-file');
   const templateManagerMsg = document.getElementById('template-manager-msg');
+  const statAccount = document.getElementById('stat-account');
   let noteButtons = [];
 
   let currentFontSize = 14;
@@ -3688,6 +3716,7 @@
   const TEMPLATE_SERVER_ENDPOINT_KEY = 'ew-template-server-endpoint';
   const WRITER_IMAGE_LIBRARY_ENDPOINT_KEY = 'ew-image-library-endpoint';
   const EDITOR_HEIGHT_KEY = 'ew-editor-height';
+  const WRITER_AUTH_EMAIL_KEY = 'ew-writer-auth-email';
   let noteSlots = [];
   let currentNoteSlot = localStorage.getItem('ew-note-current') || '1';
   let notesEnabled = localStorage.getItem('ew-notes-enabled') === 'true';
@@ -3700,6 +3729,7 @@
   let pendingOcrOpenPayload = null;
   let editorHeightBeforeMaximize = '';
   let savedImageInsertRange = null;
+  let currentAuthUser = null;
 
   function isEditorInMaximizeMode() {
     return !!document.fullscreenElement || document.body.classList.contains('maximized') || document.querySelector('.app')?.classList.contains('maximized');
@@ -3773,7 +3803,7 @@
   function getNoteServerEndpoint() {
     const fromGlobal = typeof window.BAO_WRITER_NOTES_ENDPOINT === 'string' ? window.BAO_WRITER_NOTES_ENDPOINT.trim() : '';
     const fromStorage = (localStorage.getItem(NOTE_SERVER_ENDPOINT_KEY) || '').trim();
-    return fromGlobal || fromStorage || '/api/bao-writer-notes';
+    return fromGlobal || fromStorage || '/writer/api/bao-writer-notes.php';
   }
 
   function isHostedHttp() {
@@ -3783,19 +3813,114 @@
   function getTemplateServerEndpoint() {
     const fromGlobal = typeof window.BAO_WRITER_TEMPLATES_ENDPOINT === 'string' ? window.BAO_WRITER_TEMPLATES_ENDPOINT.trim() : '';
     const fromStorage = (localStorage.getItem(TEMPLATE_SERVER_ENDPOINT_KEY) || '').trim();
-    return fromGlobal || fromStorage || '/api/bao-writer-templates';
+    return fromGlobal || fromStorage || '/writer/api/bao-writer-templates.php';
   }
 
   function getWriterImageLibraryEndpoint() {
     const fromGlobal = typeof window.BAO_WRITER_IMAGES_ENDPOINT === 'string' ? window.BAO_WRITER_IMAGES_ENDPOINT.trim() : '';
     const fromStorage = (localStorage.getItem(WRITER_IMAGE_LIBRARY_ENDPOINT_KEY) || '').trim();
-    return fromGlobal || fromStorage || '/api/bao-writer-images';
+    return fromGlobal || fromStorage || '/writer/api/bao-writer-images.php';
+  }
+
+  function getAuthEndpoint(action) {
+    const notesUrl = new URL(getNoteServerEndpoint(), window.location.href);
+    const basePath = notesUrl.pathname.slice(0, notesUrl.pathname.lastIndexOf('/') + 1);
+    notesUrl.pathname = `${basePath}bao-writer-auth-${action}.php`;
+    notesUrl.search = '';
+    notesUrl.hash = '';
+    return notesUrl.toString();
+  }
+
+  async function writerFetch(url, options = {}) {
+    const merged = Object.assign({}, options, {
+      credentials: 'include',
+      headers: Object.assign({ 'Accept': 'application/json' }, options.headers || {})
+    });
+    return fetch(url, merged);
+  }
+
+  function setAuthStatusMessage(message) {
+    if (writerAuthMsg) writerAuthMsg.textContent = message;
+  }
+
+  function updateAuthStatusUi() {
+    if (statAccount) {
+      if (currentAuthUser && currentAuthUser.email) {
+        statAccount.textContent = `Account: ${currentAuthUser.email}`;
+      } else {
+        statAccount.textContent = 'Account: guest';
+      }
+    }
+  }
+
+  async function refreshAuthState(options = {}) {
+    const silent = !!options.silent;
+    if (!isHostedHttp()) {
+      currentAuthUser = null;
+      updateAuthStatusUi();
+      if (!silent) setAuthStatusMessage('Auth check skipped (non-http context).');
+      return null;
+    }
+
+    try {
+      const response = await writerFetch(getAuthEndpoint('me'), { method: 'GET' });
+      if (!response.ok) {
+        currentAuthUser = null;
+        updateAuthStatusUi();
+        if (!silent && response.status === 401) {
+          setAuthStatusMessage('Not logged in. Use Register/Login to use server storage.');
+        } else if (!silent) {
+          setAuthStatusMessage(`Session check failed (HTTP ${response.status}).`);
+        }
+        return null;
+      }
+      const data = await response.json();
+      currentAuthUser = data && data.user ? data.user : null;
+      updateAuthStatusUi();
+      if (!silent && currentAuthUser) {
+        setAuthStatusMessage(`Logged in as ${currentAuthUser.email}.`);
+      }
+      return currentAuthUser;
+    } catch (error) {
+      currentAuthUser = null;
+      updateAuthStatusUi();
+      if (!silent) {
+        setAuthStatusMessage(`Session check failed: ${error.message}`);
+      }
+      return null;
+    }
+  }
+
+  async function runAuthAction(action, payload) {
+    const response = await writerFetch(getAuthEndpoint(action), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: payload ? JSON.stringify(payload) : '{}'
+    });
+
+    let data = {};
+    try {
+      data = await response.json();
+    } catch (_) {
+      data = {};
+    }
+
+    if (!response.ok) {
+      const detail = data && data.error ? data.error : `HTTP ${response.status}`;
+      throw new Error(detail);
+    }
+
+    return data;
   }
 
   function populateTemplateEndpointInputs() {
     if (templateNotesEndpointInput) templateNotesEndpointInput.value = getNoteServerEndpoint();
     if (templateTemplatesEndpointInput) templateTemplatesEndpointInput.value = getTemplateServerEndpoint();
     if (templateImagesEndpointInput) templateImagesEndpointInput.value = getWriterImageLibraryEndpoint();
+    if (writerAuthEmailInput) writerAuthEmailInput.value = localStorage.getItem(WRITER_AUTH_EMAIL_KEY) || '';
   }
 
   function setStoredEndpoint(key, input, fallbackValue) {
@@ -3813,21 +3938,21 @@
   }
 
   async function testTemplateEndpoints() {
-    const noteUrl = new URL(buildEndpointUrl(templateNotesEndpointInput ? templateNotesEndpointInput.value : '', '/api/bao-writer-notes'));
+    const noteUrl = new URL(buildEndpointUrl(templateNotesEndpointInput ? templateNotesEndpointInput.value : '', '/writer/api/bao-writer-notes.php'));
     noteUrl.searchParams.set('slot', currentNoteSlot || '1');
     noteUrl.searchParams.set('platform', getOSLabel().toLowerCase());
 
-    const templateUrl = buildEndpointUrl(templateTemplatesEndpointInput ? templateTemplatesEndpointInput.value : '', '/api/bao-writer-templates');
-    const imageUrl = buildEndpointUrl(templateImagesEndpointInput ? templateImagesEndpointInput.value : '', '/api/bao-writer-images');
+    const templateUrl = buildEndpointUrl(templateTemplatesEndpointInput ? templateTemplatesEndpointInput.value : '', '/writer/api/bao-writer-templates.php');
+    const imageUrl = buildEndpointUrl(templateImagesEndpointInput ? templateImagesEndpointInput.value : '', '/writer/api/bao-writer-images.php');
 
     const checks = await Promise.all([
-      fetch(noteUrl.toString(), { method: 'GET', headers: { 'Accept': 'application/json' } })
-        .then((res) => `notes ${res.status === 404 || res.ok ? 'ok' : `fail ${res.status}`}`)
+      writerFetch(noteUrl.toString(), { method: 'GET', headers: { 'Accept': 'application/json' } })
+        .then((res) => `notes ${res.status === 404 || res.ok ? 'ok' : (res.status === 401 ? 'auth required' : `fail ${res.status}`)}`)
         .catch((err) => `notes fail ${err.message}`),
-      fetch(templateUrl, { method: 'GET', headers: { 'Accept': 'application/json' } })
-        .then((res) => `templates ${res.ok ? 'ok' : `fail ${res.status}`}`)
+      writerFetch(templateUrl, { method: 'GET', headers: { 'Accept': 'application/json' } })
+        .then((res) => `templates ${res.ok ? 'ok' : (res.status === 401 ? 'auth required' : `fail ${res.status}`)}`)
         .catch((err) => `templates fail ${err.message}`),
-      fetch(imageUrl, { method: 'GET', headers: { 'Accept': 'application/json' } })
+      writerFetch(imageUrl, { method: 'GET', headers: { 'Accept': 'application/json' } })
         .then((res) => `images ${res.ok ? 'ok' : `fail ${res.status}`}`)
         .catch((err) => `images fail ${err.message}`)
     ]);
@@ -3870,7 +3995,7 @@
     imageSourceGrid.innerHTML = '';
 
     try {
-      const response = await fetch(new URL(getWriterImageLibraryEndpoint(), window.location.href).toString(), {
+      const response = await writerFetch(new URL(getWriterImageLibraryEndpoint(), window.location.href).toString(), {
         method: 'GET',
         headers: { 'Accept': 'application/json' }
       });
@@ -3942,12 +4067,16 @@
   }
 
   async function fetchTemplatesFromServer() {
-    const response = await fetch(new URL(getTemplateServerEndpoint(), window.location.href).toString(), {
+    const response = await writerFetch(new URL(getTemplateServerEndpoint(), window.location.href).toString(), {
       method: 'GET',
       headers: { 'Accept': 'application/json' }
     });
 
     if (response.status === 404) return null;
+    if (response.status === 401) {
+      await refreshAuthState({ silent: true });
+      throw new Error('Login required for server templates');
+    }
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
     const data = await response.json();
@@ -3958,7 +4087,7 @@
 
   async function saveTemplatesToServer(templates) {
     const endpoint = new URL(getTemplateServerEndpoint(), window.location.href).toString();
-    let response = await fetch(endpoint, {
+    let response = await writerFetch(endpoint, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
@@ -3968,7 +4097,7 @@
     });
 
     if (!response.ok && (response.status === 403 || response.status === 405 || response.status === 501)) {
-      response = await fetch(endpoint, {
+      response = await writerFetch(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -3976,6 +4105,11 @@
         },
         body: JSON.stringify({ templates })
       });
+    }
+
+    if (response.status === 401) {
+      await refreshAuthState({ silent: true });
+      throw new Error('Login required for server templates');
     }
 
     if (!response.ok) {
@@ -4011,13 +4145,17 @@
   }
 
   async function fetchNoteFromServer(slot) {
-    const response = await fetch(getServerNoteUrl(slot), {
+    const response = await writerFetch(getServerNoteUrl(slot), {
       method: 'GET',
       headers: { 'Accept': 'application/json' }
     });
 
     if (response.status === 404) {
       return null;
+    }
+    if (response.status === 401) {
+      await refreshAuthState({ silent: true });
+      throw new Error('Login required for server notes');
     }
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`);
@@ -4042,7 +4180,7 @@
       timestamp
     });
 
-    let response = await fetch(getServerNoteUrl(slot), {
+    let response = await writerFetch(getServerNoteUrl(slot), {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
@@ -4052,7 +4190,7 @@
     });
 
     if (!response.ok && (response.status === 403 || response.status === 405 || response.status === 501)) {
-      response = await fetch(getServerNoteUrl(slot), {
+      response = await writerFetch(getServerNoteUrl(slot), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -4060,6 +4198,11 @@
         },
         body: payload
       });
+    }
+
+    if (response.status === 401) {
+      await refreshAuthState({ silent: true });
+      throw new Error('Login required for server notes');
     }
 
     if (!response.ok) {
@@ -4936,9 +5079,9 @@
 
     if (templateEndpointsSaveBtn) {
       templateEndpointsSaveBtn.addEventListener('click', () => {
-        setStoredEndpoint(NOTE_SERVER_ENDPOINT_KEY, templateNotesEndpointInput, '/api/bao-writer-notes');
-        setStoredEndpoint(TEMPLATE_SERVER_ENDPOINT_KEY, templateTemplatesEndpointInput, '/api/bao-writer-templates');
-        setStoredEndpoint(WRITER_IMAGE_LIBRARY_ENDPOINT_KEY, templateImagesEndpointInput, '/api/bao-writer-images');
+        setStoredEndpoint(NOTE_SERVER_ENDPOINT_KEY, templateNotesEndpointInput, '/writer/api/bao-writer-notes.php');
+        setStoredEndpoint(TEMPLATE_SERVER_ENDPOINT_KEY, templateTemplatesEndpointInput, '/writer/api/bao-writer-templates.php');
+        setStoredEndpoint(WRITER_IMAGE_LIBRARY_ENDPOINT_KEY, templateImagesEndpointInput, '/writer/api/bao-writer-images.php');
         populateTemplateEndpointInputs();
         if (templateEndpointsMsg) templateEndpointsMsg.textContent = 'Endpoint settings saved for this browser';
       });
@@ -4963,6 +5106,72 @@
         } catch (error) {
           if (templateEndpointsMsg) templateEndpointsMsg.textContent = `Test failed: ${error.message}`;
         }
+      });
+    }
+
+    if (writerAuthRegisterBtn) {
+      writerAuthRegisterBtn.addEventListener('click', async () => {
+        const email = (writerAuthEmailInput ? writerAuthEmailInput.value : '').trim().toLowerCase();
+        const password = writerAuthPasswordInput ? writerAuthPasswordInput.value : '';
+        if (!email || !password) {
+          setAuthStatusMessage('Enter email and password first.');
+          return;
+        }
+
+        try {
+          setAuthStatusMessage('Registering account...');
+          const result = await runAuthAction('register', { email, password });
+          if (writerAuthPasswordInput) writerAuthPasswordInput.value = '';
+          localStorage.setItem(WRITER_AUTH_EMAIL_KEY, email);
+          currentAuthUser = result.user || null;
+          updateAuthStatusUi();
+          setAuthStatusMessage(currentAuthUser ? `Registered and logged in as ${currentAuthUser.email}.` : 'Registered successfully.');
+        } catch (error) {
+          setAuthStatusMessage(`Register failed: ${error.message}`);
+        }
+      });
+    }
+
+    if (writerAuthLoginBtn) {
+      writerAuthLoginBtn.addEventListener('click', async () => {
+        const email = (writerAuthEmailInput ? writerAuthEmailInput.value : '').trim().toLowerCase();
+        const password = writerAuthPasswordInput ? writerAuthPasswordInput.value : '';
+        if (!email || !password) {
+          setAuthStatusMessage('Enter email and password first.');
+          return;
+        }
+
+        try {
+          setAuthStatusMessage('Signing in...');
+          const result = await runAuthAction('login', { email, password });
+          if (writerAuthPasswordInput) writerAuthPasswordInput.value = '';
+          localStorage.setItem(WRITER_AUTH_EMAIL_KEY, email);
+          currentAuthUser = result.user || null;
+          updateAuthStatusUi();
+          setAuthStatusMessage(currentAuthUser ? `Logged in as ${currentAuthUser.email}.` : 'Login successful.');
+        } catch (error) {
+          setAuthStatusMessage(`Login failed: ${error.message}`);
+        }
+      });
+    }
+
+    if (writerAuthLogoutBtn) {
+      writerAuthLogoutBtn.addEventListener('click', async () => {
+        try {
+          setAuthStatusMessage('Signing out...');
+          await runAuthAction('logout');
+          currentAuthUser = null;
+          updateAuthStatusUi();
+          setAuthStatusMessage('Logged out.');
+        } catch (error) {
+          setAuthStatusMessage(`Logout failed: ${error.message}`);
+        }
+      });
+    }
+
+    if (writerAuthRefreshBtn) {
+      writerAuthRefreshBtn.addEventListener('click', async () => {
+        await refreshAuthState({ silent: false });
       });
     }
 
@@ -8739,6 +8948,10 @@ ${editor.innerHTML}
       showTooltip(message);
     });
   }
+
+  populateTemplateEndpointInputs();
+  updateAuthStatusUi();
+  refreshAuthState({ silent: true });
 
   // Keyboard shortcuts
   document.addEventListener('keydown', (e) => {

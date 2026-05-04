@@ -1,24 +1,19 @@
 <?php
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/bao-writer-auth-common.php';
+
 /*
  * BAO Writer – Templates API
- * Mirrors the /api/bao-writer-templates endpoint from bao-writer-server.js
- *
  * GET  → {"templates": [...]}
  * PUT/POST  ← {"templates": [...]}
  *
- * Data is stored under the writer folder:
- *   .../edit/_data/bao-writer-templates.json
+ * Templates are scoped by authenticated user id. Legacy shared template
+ * arrays are still read as a first-load fallback.
  */
 
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, PUT, POST, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type');
-header('Content-Type: application/json; charset=utf-8');
-
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(204);
-    exit;
-}
+bao_bootstrap_api('GET, PUT, POST, OPTIONS');
 
 /* ── paths ──────────────────────────────────────────────────────────────── */
 $DATA_DIR       = dirname(__DIR__) . '/_data';
@@ -59,23 +54,25 @@ $DEFAULT_TEMPLATES = [
 ];
 
 /* ── helpers ────────────────────────────────────────────────────────────── */
-function send_json(int $code, $payload): void
+function load_templates_store(string $file): array
 {
-    http_response_code($code);
-    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    exit;
-}
-
-function load_templates(string $file, array $default): array
-{
-    if (!file_exists($file)) return $default;
+    if (!file_exists($file)) return [];
     $data = json_decode(file_get_contents($file), true);
-    return (is_array($data) && count($data) > 0) ? $data : $default;
+    if (!is_array($data)) {
+        return [];
+    }
+
+    // Legacy file format was a single shared array of template objects.
+    if (isset($data[0]) && is_array($data[0])) {
+        return ['_legacy' => $data];
+    }
+
+    return $data;
 }
 
-function save_templates(string $file, array $templates): void
+function save_templates_store(string $file, array $store): void
 {
-    $payload = json_encode($templates, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+    $payload = json_encode($store, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
     if ($payload === false) {
         throw new RuntimeException('failed to encode templates JSON');
     }
@@ -93,12 +90,30 @@ function ensure_data_dir(string $dir): void
     }
 }
 
+function get_user_templates(array $store, string $userId, array $default): array
+{
+    $userTemplates = $store[$userId] ?? null;
+    if (is_array($userTemplates) && count($userTemplates) > 0) {
+        return $userTemplates;
+    }
+
+    $legacyTemplates = $store['_legacy'] ?? null;
+    if (is_array($legacyTemplates) && count($legacyTemplates) > 0) {
+        return $legacyTemplates;
+    }
+
+    return $default;
+}
+
 /* ── routing ────────────────────────────────────────────────────────────── */
+$user = bao_require_auth_user();
+$userId = (string)($user['id'] ?? '');
 $method = $_SERVER['REQUEST_METHOD'];
 
 if ($method === 'GET') {
-    $templates = load_templates($TEMPLATES_FILE, $DEFAULT_TEMPLATES);
-    send_json(200, ['templates' => $templates]);
+    $store = load_templates_store($TEMPLATES_FILE);
+    $templates = get_user_templates($store, $userId, $DEFAULT_TEMPLATES);
+    bao_send_json(200, ['templates' => $templates]);
 }
 
 if ($method === 'PUT' || $method === 'POST') {
@@ -106,17 +121,19 @@ if ($method === 'PUT' || $method === 'POST') {
     $body = json_decode($raw, true);
 
     if (!is_array($body) || !isset($body['templates']) || !is_array($body['templates'])) {
-        send_json(400, ['error' => 'templates array is required']);
+        bao_send_json(400, ['error' => 'templates array is required']);
     }
     $templates = $body['templates'];
     if (count($templates) > $MAX_TEMPLATES) {
-        send_json(400, ['error' => "template limit exceeded ($MAX_TEMPLATES)"]);
+        bao_send_json(400, ['error' => "template limit exceeded ($MAX_TEMPLATES)"]);
     }
     try {
         ensure_data_dir($DATA_DIR);
-        save_templates($TEMPLATES_FILE, $templates);
+        $store = load_templates_store($TEMPLATES_FILE);
+        $store[$userId] = $templates;
+        save_templates_store($TEMPLATES_FILE, $store);
     } catch (Throwable $e) {
-        send_json(500, [
+        bao_send_json(500, [
             'error' => 'storage write failed',
             'detail' => $e->getMessage(),
             'dataDir' => $DATA_DIR,
@@ -124,7 +141,7 @@ if ($method === 'PUT' || $method === 'POST') {
             'isDirWritable' => is_writable($DATA_DIR)
         ]);
     }
-    send_json(200, ['ok' => true, 'count' => count($templates), 'maxTemplates' => $MAX_TEMPLATES]);
+    bao_send_json(200, ['ok' => true, 'count' => count($templates), 'maxTemplates' => $MAX_TEMPLATES]);
 }
 
-send_json(405, ['error' => 'method not allowed']);
+bao_send_json(405, ['error' => 'method not allowed']);
