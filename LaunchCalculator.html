@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Calculator Launcher</title>
+<style>
+  body {
+    margin: 0;
+    padding: 40px;
+    font-family: system-ui, -apple-system, sans-serif;
+    background: radial-gradient(circle at top left, #2c2f36 0, #1b1d22 50%, #121316 100%);
+    color: #e5e7eb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    text-align: center;
+  }
+  .container {
+    max-width: 500px;
+  }
+  .message {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 20px;
+  }
+  .btn {
+    background: #38bdf8;
+    color: #020617;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 600;
+    margin: 10px;
+    transition: all 0.2s ease;
+  }
+  .btn:hover {
+    background: #0ea5e9;
+    transform: translateY(-2px);
+  }
+  .btn:active {
+    transform: scale(0.95);
+  }
+  .info {
+    margin-top: 20px;
+    color: #9ca3af;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="message">🔢 Calculator Launcher</div>
+  <button class="btn" onclick="openPopup()">Launch Calculator (Popup)</button>
+  <button class="btn" onclick="openTab()">Open Calculator (New Tab)</button>
+  <div class="info">
+    <strong>Popup mode:</strong> Opens in a small, centered window.<br>
+    <em>Note: You may need to allow popups in your browser.</em>
+  </div>
+</div>
+
+<script>
+  // Get the calculator path
+  const currentPath = window.location.href;
+  const calculatorPath = currentPath.replace('LaunchCalculator.html', 'Calculator.html');
+  
+  function openPopup() {
+    // Get saved window state or use defaults
+    const savedWidth = localStorage.getItem('calc-window-width');
+    const savedHeight = localStorage.getItem('calc-window-height');
+    const savedX = localStorage.getItem('calc-window-x');
+    const savedY = localStorage.getItem('calc-window-y');
+    
+    const width = savedWidth ? parseInt(savedWidth) : 420;
+    const height = savedHeight ? parseInt(savedHeight) : 800;
+    let left = savedX ? parseInt(savedX) : Math.round((screen.width - width) / 2);
+    let top = savedY ? parseInt(savedY) : Math.round((screen.height - height) / 2);
+    
+    // Ensure window is on screen
+    if (left < 0) left = 0;
+    if (top < 0) top = 0;
+    if (left + width > screen.width) left = screen.width - width;
+    if (top + height > screen.height) top = screen.height - height;
+    
+    const features = [
+      `width=${width}`,
+      `height=${height}`,
+      `left=${left}`,
+      `top=${top}`,
+      'toolbar=no',
+      'menubar=no',
+      'location=no',
+      'status=no',
+      'scrollbars=no',
+      'resizable=yes'
+    ].join(',');
+    
+    const calcWindow = window.open(calculatorPath, 'Calculator', features);
+    
+    if (!calcWindow || calcWindow.closed || typeof calcWindow.closed === 'undefined') {
+      alert('Popup blocked! Please allow popups for this page, or use "Open Calculator (New Tab)" instead.');
+    }
+  }
+  
+  function openTab() {
+    window.open(calculatorPath, '_blank');
+  }
+</script>
+</body>
+</html>

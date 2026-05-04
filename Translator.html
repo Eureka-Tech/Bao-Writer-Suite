@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Multi-Language Translator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+  :root {
+    --bg: #0b1120;
+    --bg-panel: #020617;
+    --chrome-bg: #020617;
+    --body-bg: radial-gradient(circle at top left, #1e293b 0, #0b1120 50%, #020617 100%);
+    --border-soft: #1f2937;
+    --accent: #38bdf8;
+    --accent-strong: #0ea5e9;
+    --accent-soft: rgba(56,189,248,0.18);
+    --text: #e5e7eb;
+    --text-soft: #9ca3af;
+    --danger: #f97373;
+    --success: #22c55e;
+    --warning: #fbbf24;
+    --radius: 8px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--body-bg);
+    color: var(--text);
+    padding: 0;
+    margin: 0;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .translator {
+    background: var(--bg-panel);
+    padding: 20px;
+    width: 100%;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-soft);
+    flex-shrink: 0;
+  }
+
+  .title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .source-section {
+    flex-shrink: 0;
+    margin-bottom: 15px;
+  }
+
+  .source-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .service-selector {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .service-selector select {
+    background: rgba(15,23,42,0.9);
+    border: 1px solid var(--border-soft);
+    color: var(--text);
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+
+  .source-label {
+    font-size: 12px;
+    color: var(--text-soft);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .lang-display {
+    font-size: 11px;
+    color: var(--accent);
+    background: rgba(56,189,248,0.1);
+    padding: 4px 10px;
+    border-radius: 12px;
+    border: 1px solid rgba(56,189,248,0.3);
+  }
+
+  .source-textarea {
+    width: 100%;
+    height: 150px;
+    background: rgba(15,23,42,0.9);
+    border: 1px solid var(--border-soft);
+    color: var(--text);
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: inherit;
+    resize: vertical;
+    transition: all 0.2s ease;
+  }
+
+  .source-textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(56,189,248,0.1);
+  }
+
+  .source-info {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--text-soft);
+  }
+
+  .char-limit {
+    color: var(--text-soft);
+  }
+
+  .char-limit.warning {
+    color: var(--warning);
+    font-weight: 600;
+  }
+
+  .char-limit.error {
+    color: var(--danger);
+    font-weight: 600;
+  }
+
+  .tabs-container {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .tab {
+    background: rgba(15,23,42,0.5);
+    border: 1px solid var(--border-soft);
+    color: var(--text-soft);
+    padding: 6px 12px;
+    border-radius: 6px 6px 0 0;
+    cursor: pointer;
+    font-size: 12px;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .tab:hover {
+    background: rgba(56,189,248,0.1);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .tab.active {
+    background: var(--accent);
+    color: #020617;
+    border-color: var(--accent);
+  }
+
+  .tab-close {
+    margin-left: 4px;
+    font-weight: bold;
+    font-size: 14px;
+    opacity: 0.7;
+  }
+
+  .tab-close:hover {
+    opacity: 1;
+  }
+
+  .add-lang-btn {
+    background: rgba(34,197,94,0.1);
+    border: 1px solid rgba(34,197,94,0.3);
+    color: var(--success);
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .add-lang-btn:hover {
+    background: rgba(34,197,94,0.2);
+    border-color: var(--success);
+  }
+
+  .translation-panels {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    background: rgba(15,23,42,0.9);
+  }
+
+  .translation-panel {
+    display: none;
+    flex-direction: column;
+    height: 100%;
+    padding: 12px;
+  }
+
+  .translation-panel.active {
+    display: flex;
+  }
+
+  .translation-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    flex-shrink: 0;
+  }
+
+  .translation-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .translation-textarea {
+    width: 100%;
+    flex: 1;
+    background: rgba(15,23,42,0.5);
+    border: 1px solid var(--border-soft);
+    color: var(--text);
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: inherit;
+    resize: none;
+    transition: all 0.2s ease;
+  }
+
+  .translation-textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(56,189,248,0.1);
+  }
+
+  .btn-small {
+    background: rgba(56,189,248,0.1);
+    border: 1px solid rgba(56,189,248,0.3);
+    color: var(--accent);
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 600;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .btn-small:hover {
+    background: rgba(56,189,248,0.2);
+    border-color: var(--accent);
+  }
+
+  .btn-small:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .btn-small.btn-success {
+    background: rgba(34,197,94,0.1);
+    border-color: rgba(34,197,94,0.3);
+    color: var(--success);
+  }
+
+  .btn-small.btn-success:hover {
+    background: rgba(34,197,94,0.2);
+    border-color: var(--success);
+  }
+
+  .status {
+    margin-top: 8px;
+    padding: 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    text-align: center;
+    display: none;
+    flex-shrink: 0;
+  }
+
+  .status.show {
+    display: block;
+  }
+
+  .status.success {
+    background: rgba(34,197,94,0.1);
+    border: 1px solid rgba(34,197,94,0.3);
+    color: var(--success);
+  }
+
+  .status.error {
+    background: rgba(249,115,115,0.1);
+    border: 1px solid rgba(249,115,115,0.3);
+    color: var(--danger);
+  }
+
+  .status.info {
+    background: rgba(56,189,248,0.1);
+    border: 1px solid rgba(56,189,248,0.3);
+    color: var(--accent);
+  }
+
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-overlay.show {
+    display: flex;
+  }
+
+  .modal {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    padding: 20px;
+    max-width: 400px;
+    width: 90%;
+  }
+
+  .modal-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 15px;
+  }
+
+  .modal-body {
+    margin-bottom: 15px;
+  }
+
+  select {
+    width: 100%;
+    background: rgba(15,23,42,0.9);
+    border: 1px solid var(--border-soft);
+    color: var(--text);
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  select option {
+    background: var(--bg-panel);
+    color: var(--text);
+    padding: 8px;
+  }
+
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn {
+    flex: 1;
+    background: rgba(56,189,248,0.1);
+    border: 1px solid rgba(56,189,248,0.3);
+    color: var(--accent);
+    padding: 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.2s ease;
+  }
+
+  .btn:hover {
+    background: rgba(56,189,248,0.2);
+    border-color: var(--accent);
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #020617;
+    border-color: var(--accent);
+  }
+
+  .btn-primary:hover {
+    background: var(--accent-strong);
+  }
+
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--text-soft);
+    text-align: center;
+    padding: 40px;
+  }
+
+  .empty-state-icon {
+    font-size: 48px;
+    margin-bottom: 15px;
+  }
+
+  .empty-state-text {
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  /* ── Theme Picker Modal ──────────────────────────────────────── */
+  #toggle-theme {
+    background: rgba(56,189,248,0.1);
+    border: 1px solid rgba(56,189,248,0.3);
+    color: var(--accent);
+    padding: 5px 11px;
+    border-radius: 8px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  #toggle-theme:hover { background: var(--accent-soft); }
+  .theme-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.82); display: none; justify-content: center; align-items: center; z-index: 10000; }
+  .theme-modal.show { display: flex; }
+  .theme-modal-box { background: var(--bg-panel); border: 1px solid var(--border-soft); border-radius: 14px; padding: 22px 24px 18px; max-width: 480px; width: 92%; box-shadow: 0 24px 70px rgba(0,0,0,0.92); }
+  .theme-modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .theme-modal-title { font-size: 16px; font-weight: 700; color: var(--accent); letter-spacing: 0.02em; }
+  .theme-modal-close-btn { background: none; border: none; color: var(--text-soft); font-size: 18px; cursor: pointer; padding: 2px 6px; border-radius: 4px; }
+  .theme-modal-close-btn:hover { color: var(--text); }
+  .theme-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .theme-swatch { border: 2px solid rgba(148,163,184,0.2); border-radius: 10px; overflow: hidden; cursor: pointer; transition: border-color 0.15s, transform 0.1s, box-shadow 0.15s; }
+  .theme-swatch:hover { transform: scale(1.04); box-shadow: 0 6px 20px rgba(0,0,0,0.5); }
+  .theme-swatch.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 6px 20px rgba(0,0,0,0.5); }
+  .theme-swatch-preview { height: 44px; display: flex; align-items: flex-end; padding: 6px 8px; }
+  .theme-swatch-bar { height: 5px; border-radius: 3px; width: 100%; opacity: 0.9; }
+  .theme-swatch-label { padding: 5px 8px; font-size: 11px; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+  .theme-modal-footer { margin-top: 16px; font-size: 11px; color: var(--text-soft); text-align: center; opacity: 0.8; }
+</style>
+</head>
+<body>
+
+<div class="translator">
+  <div class="header">
+    <div class="title">🌐 Multi-Language Translator</div>
+    <button id="toggle-theme" title="Change color theme">🎨 Theme</button>
+  </div>
+
+  <div class="source-section">
+    <div class="source-header">
+      <span class="source-label">Source Text</span>
+      <div class="service-selector">
+        <span style="font-size: 11px; color: var(--text-soft);">Service:</span>
+        <select id="translation-service">
+          <option value="mymemory">MyMemory (Free)</option>
+          <option value="libretranslate">LibreTranslate (Free)</option>
+          <option value="auto">Auto (Try All)</option>
+        </select>
+      </div>
+    </div>
+    <textarea class="source-textarea" id="source-text" placeholder="Enter or paste your source text here..."></textarea>
+    <div class="source-info">
+      <span id="char-count">0 characters</span>
+      <span id="word-count">0 words</span>
+      <span id="selected-count" style="display:none;">0 selected</span>
+      <span id="char-limit" class="char-limit">Limit: 500 chars per request</span>
+    </div>
+    <div style="margin-top: 8px;">
+      <button class="btn-small btn-success" id="translate-all-btn" style="width: 100%; justify-content: center;">🌐 Translate All Languages Now</button>
+      <div id="selected-languages-info" style="margin-top: 6px; padding: 6px 8px; background: #f0f8ff; border-radius: 4px; font-size: 12px; color: #555; display: none;">
+        <strong>Selected languages:</strong> <span id="selected-languages-list"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs-container" id="tabs-container">
+    <button class="add-lang-btn" id="add-lang-btn">+ Add Language</button>
+  </div>
+
+  <div class="translation-panels" id="translation-panels">
+    <div class="empty-state">
+      <div class="empty-state-icon">🌍</div>
+      <div class="empty-state-text">
+        Click "+ Add Language" to start translating your text into multiple languages.<br>
+        Each language will have its own editable text area.
+      </div>
+    </div>
+  </div>
+
+  <div class="status" id="status"></div>
+</div>
+
+<div class="modal-overlay" id="add-lang-modal">
+  <div class="modal">
+    <div class="modal-title">Add Translation Language</div>
+    <div class="modal-body">
+      <select id="new-lang-select">
+        <option value="">Select a language...</option>
+        <option value="en">English</option>
+        <option value="es">Spanish</option>
+        <option value="fr">French</option>
+        <option value="de">German</option>
+        <option value="it">Italian</option>
+        <option value="pt">Portuguese</option>
+        <option value="ru">Russian</option>
+        <option value="ja">Japanese</option>
+        <option value="ko">Korean</option>
+        <option value="zh-CN">Chinese (Simplified)</option>
+        <option value="zh-TW">Chinese (Traditional)</option>
+        <option value="ar">Arabic</option>
+        <option value="hi">Hindi</option>
+        <option value="nl">Dutch</option>
+        <option value="pl">Polish</option>
+        <option value="sv">Swedish</option>
+        <option value="tr">Turkish</option>
+        <option value="vi">Vietnamese</option>
+        <option value="th">Thai</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" id="modal-cancel">Cancel</button>
+      <button class="btn btn-primary" id="modal-add">Add & Translate</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Theme Picker Modal ─────────────────────────────────── -->
+<div id="theme-modal" class="theme-modal">
+  <div class="theme-modal-box">
+    <div class="theme-modal-header">
+      <span class="theme-modal-title">🎨 Color Theme</span>
+      <button class="theme-modal-close-btn" id="theme-modal-close" title="Close">✕</button>
+    </div>
+    <div class="theme-grid" id="theme-grid"></div>
+    <div class="theme-modal-footer">Theme is shared across the BAO Suite and saved automatically.</div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'multi-translator-data';
+const SETTINGS_KEY = 'multi-translator-settings';
+const languageNames = {
+  'en': 'English',
+  'es': 'Spanish',
+  'fr': 'French',
+  'de': 'German',
+  'it': 'Italian',
+  'pt': 'Portuguese',
+  'ru': 'Russian',
+  'ja': 'Japanese',
+  'ko': 'Korean',
+  'zh-CN': 'Chinese (Simplified)',
+  'zh-TW': 'Chinese (Traditional)',
+  'ar': 'Arabic',
+  'hi': 'Hindi',
+  'nl': 'Dutch',
+  'pl': 'Polish',
+  'sv': 'Swedish',
+  'tr': 'Turkish',
+  'vi': 'Vietnamese',
+  'th': 'Thai'
+};
+
+// State
+let translations = {}; // { langCode: { text: '', lastUpdated: timestamp } }
+let activeLanguage = null;
+let sourceText = '';
+
+// Elements
+const sourceTextarea = document.getElementById('source-text');
+const charCount = document.getElementById('char-count');
+const wordCount = document.getElementById('word-count');
+const tabsContainer = document.getElementById('tabs-container');
+const addLangBtn = document.getElementById('add-lang-btn');
+const translationPanels = document.getElementById('translation-panels');
+const statusDiv = document.getElementById('status');
+const addLangModal = document.getElementById('add-lang-modal');
+const newLangSelect = document.getElementById('new-lang-select');
+const modalCancel = document.getElementById('modal-cancel');
+const modalAdd = document.getElementById('modal-add');
+const serviceSelect = document.getElementById('translation-service');
+
+// Check for temp file from "Send to" wrapper
+async function checkForTempFile() {
+  try {
+    const response = await fetch('_translator_temp_flag.txt');
+    if (response.ok) {
+      // Flag file exists, load the content
+      const contentResponse = await fetch('_translator_temp_content.txt');
+      if (contentResponse.ok) {
+        const content = await contentResponse.text();
+        sourceTextarea.value = content;
+        updateSourceStats();
+        showStatus('✓ Text loaded from file', 'success');
+        
+        // Clean up temp files by setting a marker (actual deletion requires server)
+        // The PowerShell script should handle cleanup on next run
+      }
+    }
+  } catch (e) {
+    // Temp files don't exist, which is normal
+  }
+}
+
+// Load saved data
+function loadData() {
+  try {
+    // Check for temp file from "Send to" wrapper
+    checkForTempFile();
+    
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const data = JSON.parse(saved);
+      sourceText = data.sourceText || '';;
+      translations = data.translations || {};
+      sourceTextarea.value = sourceText;
+      updateSourceStats();
+      
+      // Recreate tabs and panels
+      Object.keys(translations).forEach(langCode => {
+        createLanguageTab(langCode, translations[langCode].text, false);
+      });
+      
+      // Activate first tab if any exist
+      const firstLang = Object.keys(translations)[0];
+      if (firstLang) {
+        activateLanguage(firstLang);
+      }
+    }
+    
+    // Load service preference
+    const settings = localStorage.getItem(SETTINGS_KEY);
+    if (settings) {
+      const settingsData = JSON.parse(settings);
+      if (settingsData.service) {
+        serviceSelect.value = settingsData.service;
+      }
+    }
+  } catch (e) {
+    console.error('Error loading data:', e);
+  }
+}
+
+// Save data
+function saveData() {
+  try {
+    const data = {
+      sourceText: sourceTextarea.value,
+      translations: translations
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch (e) {
+    console.error('Error saving data:', e);
+  }
+}
+
+// Update source text stats
+function updateSourceStats() {
+  const text = sourceTextarea.value;
+  const chars = text.length;
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  
+  charCount.textContent = `${chars.toLocaleString()} character${chars !== 1 ? 's' : ''}`;
+  wordCount.textContent = `${words.toLocaleString()} word${words !== 1 ? 's' : ''}`;
+  
+  // Update selection count
+  updateSelectionCount();
+  
+  // Update character limit indicator
+  const charLimitEl = document.getElementById('char-limit');
+  if (chars === 0) {
+    charLimitEl.textContent = 'Limit: 500 chars per request';
+    charLimitEl.className = 'char-limit';
+  } else if (chars > 500) {
+    const chunks = Math.ceil(chars / 500);
+    charLimitEl.textContent = `⚠️ ${chars - 500} over limit (will use ${chunks} requests)`;
+    charLimitEl.className = 'char-limit warning';
+  } else {
+    const remaining = 500 - chars;
+    charLimitEl.textContent = `✓ ${remaining} chars remaining`;
+    charLimitEl.className = 'char-limit';
+    if (remaining < 100) {
+      charLimitEl.className = 'char-limit warning';
+    }
+  }
+}
+
+// Update selected languages display
+function updateSelectedLanguagesDisplay() {
+  const langCodes = Object.keys(translations);
+  const infoDiv = document.getElementById('selected-languages-info');
+  const listSpan = document.getElementById('selected-languages-list');
+  
+  if (langCodes.length > 0) {
+    const langNames = langCodes.map(code => languageNames[code]).join(', ');
+    listSpan.textContent = `${langNames} (${langCodes.length})`;
+    infoDiv.style.display = 'block';
+  } else {
+    infoDiv.style.display = 'none';
+  }
+}
+
+// Show status
+function showStatus(message, type, duration = 3000) {
+  statusDiv.textContent = message;
+  statusDiv.className = 'status show ' + type;
+  
+  if (duration > 0) {
+    setTimeout(() => {
+      statusDiv.classList.remove('show');
+    }, duration);
+  }
+}
+
+// Create language tab
+function createLanguageTab(langCode, initialText = '', autoTranslate = true) {
+  console.log('createLanguageTab called:', langCode, 'autoTranslate:', autoTranslate);
+  
+  // Check if already exists
+  if (translations[langCode]) {
+    console.log('Language already exists, activating');
+    activateLanguage(langCode);
+    return;
+  }
+  
+  try {
+    translations[langCode] = {
+      text: initialText,
+      lastUpdated: Date.now()
+    };
+    
+    // Create tab
+    const tab = document.createElement('div');
+    tab.className = 'tab';
+    tab.dataset.lang = langCode;
+    tab.innerHTML = `
+      <span class="tab-status" data-status="pending" title="Not translated">⏳</span>
+      <span>${languageNames[langCode]}</span>
+      <span class="tab-close" data-action="close">×</span>
+    `;
+    
+    tab.addEventListener('click', (e) => {
+      if (e.target.dataset.action === 'close') {
+        removeLanguage(langCode);
+      } else {
+        activateLanguage(langCode);
+      }
+    });
+    
+    tabsContainer.insertBefore(tab, addLangBtn);
+    console.log('Tab created and inserted');
+    
+    // Create panel
+    const panel = document.createElement('div');
+    panel.className = 'translation-panel';
+    panel.dataset.lang = langCode;
+    panel.innerHTML = `
+      <div class="translation-header">
+        <span class="lang-display">${languageNames[langCode]}</span>
+        <div class="translation-actions">
+          <button class="btn-small" data-action="refresh">🔄 Refresh</button>
+          <button class="btn-small" data-action="copy">📋 Copy</button>
+          <button class="btn-small btn-success" data-action="send">📝 Send to Writer</button>
+        </div>
+      </div>
+      <div class="translation-error" style="display:none; padding: 8px; background: #fee; border: 1px solid #fcc; border-radius: 4px; margin-bottom: 8px; color: #c33;"></div>
+      <textarea class="translation-textarea" data-lang="${langCode}" placeholder="Translation will appear here...">${initialText}</textarea>
+    `;
+    
+    // Add event listeners
+    const textarea = panel.querySelector('textarea');
+    textarea.addEventListener('input', () => {
+      translations[langCode].text = textarea.value;
+      translations[langCode].lastUpdated = Date.now();
+      saveData();
+    });
+    
+    panel.querySelectorAll('[data-action]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const action = btn.dataset.action;
+        if (action === 'refresh') refreshTranslation(langCode);
+        else if (action === 'copy') copyTranslation(langCode);
+        else if (action === 'send') sendToWriter(langCode);
+      });
+    });
+    
+    translationPanels.appendChild(panel);
+    console.log('Panel created and appended');
+    
+    // Hide empty state
+    const emptyState = translationPanels.querySelector('.empty-state');
+    if (emptyState) emptyState.style.display = 'none';
+    
+    activateLanguage(langCode);
+    saveData();
+    updateSelectedLanguagesDisplay();
+    
+    // Auto-translate if requested
+    if (autoTranslate && sourceTextarea.value.trim()) {
+      console.log('Starting auto-translation');
+      refreshTranslation(langCode);
+    }
+  } catch (error) {
+    console.error('Error in createLanguageTab:', error);
+    showStatus('Error creating language tab: ' + error.message, 'error');
+  }
+}
+
+// Activate language tab
+function activateLanguage(langCode) {
+  activeLanguage = langCode;
+  
+  // Update tabs
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.classList.toggle('active', tab.dataset.lang === langCode);
+  });
+  
+  // Update panels
+  document.querySelectorAll('.translation-panel').forEach(panel => {
+    panel.classList.toggle('active', panel.dataset.lang === langCode);
+  });
+}
+
+// Remove language
+function removeLanguage(langCode) {
+  if (!confirm(`Remove ${languageNames[langCode]} translation?`)) return;
+  
+  delete translations[langCode];
+  
+  // Remove tab
+  const tab = document.querySelector(`.tab[data-lang="${langCode}"]`);
+  if (tab) tab.remove();
+  
+  // Remove panel
+  const panel = document.querySelector(`.translation-panel[data-lang="${langCode}"]`);
+  if (panel) panel.remove();
+  
+  // Show empty state if no translations left
+  if (Object.keys(translations).length === 0) {
+    const emptyState = translationPanels.querySelector('.empty-state');
+    if (emptyState) emptyState.style.display = 'flex';
+    activeLanguage = null;
+  } else if (activeLanguage === langCode) {
+    // Activate another language
+    const firstLang = Object.keys(translations)[0];
+    activateLanguage(firstLang);
+  }
+  
+  saveData();
+  updateSelectedLanguagesDisplay();
+  showStatus(`${languageNames[langCode]} translation removed`, 'info');
+}
+
+// Update translation status indicator
+function updateTranslationStatus(langCode, status, errorMsg = '') {
+  // Update tab status icon
+  const tab = document.querySelector(`.tab[data-lang="${langCode}"]`);
+  if (tab) {
+    const statusIcon = tab.querySelector('.tab-status');
+    if (statusIcon) {
+      statusIcon.dataset.status = status;
+      if (status === 'success') {
+        statusIcon.textContent = '✓';
+        statusIcon.title = 'Translation complete';
+      } else if (status === 'error') {
+        statusIcon.textContent = '⚠';
+        statusIcon.title = 'Translation failed';
+      } else if (status === 'loading') {
+        statusIcon.textContent = '⏳';
+        statusIcon.title = 'Translating...';
+      } else {
+        statusIcon.textContent = '⏳';
+        statusIcon.title = 'Not translated';
+      }
+    }
+  }
+  
+  // Update panel error message
+  const panel = document.querySelector(`.translation-panel[data-lang="${langCode}"]`);
+  if (panel) {
+    const errorDiv = panel.querySelector('.translation-error');
+    if (errorDiv) {
+      if (status === 'error' && errorMsg) {
+        errorDiv.textContent = `⚠ ${errorMsg}`;
+        errorDiv.style.display = 'block';
+      } else {
+        errorDiv.style.display = 'none';
+      }
+    }
+  }
+}
+
+// Refresh translation
+async function refreshTranslation(langCode) {
+  const source = sourceTextarea.value.trim();
+  
+  if (!source) {
+    showStatus('Please enter source text first', 'error');
+    return;
+  }
+  
+  updateTranslationStatus(langCode, 'loading');
+  
+  // Handle texts longer than 500 characters by splitting into chunks
+  if (source.length > 500) {
+    await translateLongText(source, langCode);
+    return;
+  }
+  
+  showStatus(`Translating to ${languageNames[langCode]}...`, 'info', 0);
+  const service = serviceSelect.value;
+  
+  try {
+    let translation;
+    if (service === 'auto') {
+      translation = await translateWithFallback(source, langCode);
+    } else if (service === 'libretranslate') {
+      translation = await translateLibre(source, langCode);
+    } else {
+      translation = await translateMyMemory(source, langCode);
+    }
+    
+    translations[langCode].text = translation;
+    translations[langCode].lastUpdated = Date.now();
+    
+    // Update textarea
+    const textarea = document.querySelector(`textarea[data-lang="${langCode}"]`);
+    if (textarea) textarea.value = translation;
+    
+    updateTranslationStatus(langCode, 'success');
+    saveData();
+    showStatus(`✓ ${languageNames[langCode]} translation updated!`, 'success');
+  } catch (error) {
+    console.error('Translation error:', error);
+    updateTranslationStatus(langCode, 'error', error.message);
+    showStatus(`Translation error: ${error.message}`, 'error', 5000);
+  }
+}
+
+// Translation API helpers
+async function translateMyMemory(text, targetLang) {
+  const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=auto|${targetLang}`;
+  const response = await fetch(url);
+  
+  // Check for HTTP errors (like 429 Too Many Requests)
+  if (!response.ok) {
+    throw new Error(`MyMemory API error: ${response.status} ${response.statusText}`);
+  }
+  
+  const data = await response.json();
+  
+  if (data.responseStatus === 200 || data.responseData) {
+    return data.responseData.translatedText;
+  } else {
+    throw new Error(data.responseDetails || 'MyMemory translation failed');
+  }
+}
+
+async function translateLibre(text, targetLang) {
+  const url = 'https://libretranslate.com/translate';
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      q: text,
+      source: 'auto',
+      target: targetLang,
+      format: 'text'
+    })
+  });
+  
+  const data = await response.json();
+  
+  // Check for HTTP errors after parsing response
+  if (!response.ok) {
+    const errorMsg = data.error || `${response.status} ${response.statusText}`;
+    console.error('LibreTranslate error details:', data);
+    throw new Error(`LibreTranslate API error: ${errorMsg}`);
+  }
+  
+  if (data.translatedText) {
+    return data.translatedText;
+  } else {
+    throw new Error(data.error || 'LibreTranslate translation failed');
+  }
+}
+
+async function translateWithFallback(text, targetLang) {
+  try {
+    return await translateMyMemory(text, targetLang);
+  } catch (error) {
+    console.warn('MyMemory failed, trying LibreTranslate:', error.message);
+    try {
+      return await translateLibre(text, targetLang);
+    } catch (libreError) {
+      console.error('Both services failed:', libreError.message);
+      throw new Error('All translation services failed');
+    }
+  }
+}
+
+// Translate long text by splitting into chunks
+async function translateLongText(source, langCode) {
+  showStatus(`Translating ${source.length} chars to ${languageNames[langCode]} (chunked)...`, 'info', 0);
+  
+  const chunks = smartChunk(source, 500);
+  const translatedChunks = [];
+  const service = serviceSelect.value;
+  
+  try {
+    for (let i = 0; i < chunks.length; i++) {
+      showStatus(`Translating chunk ${i + 1}/${chunks.length} to ${languageNames[langCode]}...`, 'info', 0);
+      
+      let translation;
+      if (service === 'auto') {
+        translation = await translateWithFallback(chunks[i], langCode);
+      } else if (service === 'libretranslate') {
+        translation = await translateLibre(chunks[i], langCode);
+      } else {
+        translation = await translateMyMemory(chunks[i], langCode);
+      }
+      
+      translatedChunks.push(translation);
+      
+      // Small delay between requests to avoid rate limiting
+      if (i < chunks.length - 1) {
+        await new Promise(resolve => setTimeout(resolve, 300));
+      }
+    }
+    
+    // Combine translated chunks
+    const fullTranslation = translatedChunks.join(' ');
+    translations[langCode].text = fullTranslation;
+    translations[langCode].lastUpdated = Date.now();
+    
+    // Update textarea
+    const textarea = document.querySelector(`textarea[data-lang="${langCode}"]`);
+    if (textarea) textarea.value = fullTranslation;
+    
+    updateTranslationStatus(langCode, 'success');
+    saveData();
+    showStatus(`✓ ${languageNames[langCode]} translation complete! (${chunks.length} chunks)`, 'success');
+  } catch (error) {
+    console.error('Translation error:', error);
+    updateTranslationStatus(langCode, 'error', error.message);
+    showStatus(`Translation error: ${error.message}`, 'error', 5000);
+  }
+}
+
+// Smart chunking: split by sentences when possible, otherwise by words
+function smartChunk(text, maxLength) {
+  if (text.length <= maxLength) return [text];
+  
+  const chunks = [];
+  let currentChunk = '';
+  
+  // Try to split by sentences first
+  const sentences = text.match(/[^.!?]+[.!?]+/g) || [text];
+  
+  for (const sentence of sentences) {
+    if (sentence.length > maxLength) {
+      // Sentence too long, split by words
+      if (currentChunk) {
+        chunks.push(currentChunk.trim());
+        currentChunk = '';
+      }
+      
+      const words = sentence.split(/\s+/);
+      for (const word of words) {
+        if ((currentChunk + ' ' + word).length > maxLength) {
+          if (currentChunk) chunks.push(currentChunk.trim());
+          currentChunk = word;
+        } else {
+          currentChunk += (currentChunk ? ' ' : '') + word;
+        }
+      }
+    } else if ((currentChunk + sentence).length > maxLength) {
+      if (currentChunk) chunks.push(currentChunk.trim());
+      currentChunk = sentence;
+    } else {
+      currentChunk += sentence;
+    }
+  }
+  
+  if (currentChunk) chunks.push(currentChunk.trim());
+  
+  return chunks;
+}
+
+// Copy translation
+async function copyTranslation(langCode) {
+  try {
+    await navigator.clipboard.writeText(translations[langCode].text);
+    showStatus(`✓ ${languageNames[langCode]} copied to clipboard!`, 'success');
+  } catch (error) {
+    showStatus('Failed to copy to clipboard', 'error');
+  }
+}
+
+// Send to Writer
+function sendToWriter(langCode) {
+  const text = translations[langCode].text;
+  
+  if (!text) {
+    showStatus('No translation to send', 'error');
+    return;
+  }
+  
+  if (window.opener && !window.opener.closed) {
+    try {
+      window.opener.postMessage({
+        type: 'translator-result',
+        text: text
+      }, '*');
+      showStatus(`✓ ${languageNames[langCode]} sent to Writer!`, 'success');
+    } catch (error) {
+      console.error('Error sending to Writer:', error);
+      showStatus('Could not send to Writer', 'error');
+    }
+  } else {
+    showStatus('Writer window not found', 'error');
+  }
+}
+
+// Update selection counter
+function updateSelectionCount() {
+  const selectedCountEl = document.getElementById('selected-count');
+  const selStart = sourceTextarea.selectionStart;
+  const selEnd = sourceTextarea.selectionEnd;
+  
+  if (selStart !== selEnd) {
+    const selectedText = sourceTextarea.value.substring(selStart, selEnd);
+    selectedCountEl.textContent = `${selectedText.length} selected`;
+    selectedCountEl.style.display = 'inline';
+  } else {
+    selectedCountEl.style.display = 'none';
+  }
+}
+
+// Translate all active languages
+function translateAll() {
+  const langCodes = Object.keys(translations);
+  
+  if (langCodes.length === 0) {
+    showStatus('Please add at least one language first', 'error');
+    return;
+  }
+  
+  if (!sourceTextarea.value.trim()) {
+    showStatus('Please enter text to translate', 'error');
+    return;
+  }
+  
+  showStatus(`Translating to ${langCodes.length} language${langCodes.length !== 1 ? 's' : ''}...`, 'info', 0);
+  
+  // Translate all languages sequentially
+  let index = 0;
+  
+  async function translateNext() {
+    if (index >= langCodes.length) {
+      showStatus('✓ All translations complete!', 'success');
+      return;
+    }
+    
+    const langCode = langCodes[index];
+    await refreshTranslation(langCode);
+    index++;
+    
+    // Small delay between translations
+    setTimeout(translateNext, 500);
+  }
+  
+  translateNext();
+}
+
+
+// Save service preference when changed
+serviceSelect.addEventListener('change', () => {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ service: serviceSelect.value }));
+  } catch (e) {
+    console.error('Error saving settings:', e);
+  }
+});
+// Event listeners
+sourceTextarea.addEventListener('input', () => {
+  updateSourceStats();
+  saveData();
+});
+
+sourceTextarea.addEventListener('select', updateSelectionCount);
+sourceTextarea.addEventListener('mouseup', updateSelectionCount);
+sourceTextarea.addEventListener('keyup', updateSelectionCount);
+
+document.getElementById('translate-all-btn').addEventListener('click', translateAll);
+
+addLangBtn.addEventListener('click', () => {
+  addLangModal.classList.add('show');
+  newLangSelect.value = '';
+});
+
+modalCancel.addEventListener('click', () => {
+  addLangModal.classList.remove('show');
+});
+
+modalAdd.addEventListener('click', () => {
+  const langCode = newLangSelect.value;
+  
+  console.log('Add button clicked, langCode:', langCode);
+  
+  if (!langCode) {
+    showStatus('Please select a language', 'error');
+    return;
+  }
+  
+  if (translations[langCode]) {
+    showStatus('Language already added - activating it', 'info');
+    activateLanguage(langCode);
+    addLangModal.classList.remove('show');
+    return;
+  }
+  
+  addLangModal.classList.remove('show');
+  createLanguageTab(langCode, '', true);
+}, { once: false });
+
+// Close modal on outside click
+addLangModal.addEventListener('click', (e) => {
+  if (e.target === addLangModal) {
+    addLangModal.classList.remove('show');
+  }
+});
+
+// Listen for text from Enhanced Writer
+window.addEventListener('message', (event) => {
+  try {
+    if (event.data && event.data.type === 'writer-text') {
+      sourceTextarea.value = event.data.text;
+      updateSourceStats();
+      saveData();
+      showStatus('✓ Text received from Writer', 'success');
+    }
+  } catch (error) {
+    console.error('Error receiving message:', error);
+  }
+});
+
+// Initialize
+loadData();
+updateSourceStats();
+updateSelectedLanguagesDisplay();
+
+// ── UI Theme System ──────────────────────────────────────────
+(function() {
+  var THEMES = {
+    midnight: { name:'Midnight', icon:'🌌', previewBg:'#0b1120', previewAccent:'#38bdf8', vars:{ '--body-bg':'radial-gradient(circle at top left, #1e293b 0, #0b1120 50%, #020617 100%)','--bg':'#0b1120','--bg-panel':'#020617','--border-soft':'#1f2937','--accent':'#38bdf8','--accent-strong':'#0ea5e9','--accent-soft':'rgba(56,189,248,0.18)','--text':'#e5e7eb','--text-soft':'#9ca3af' }},
+    ember:    { name:'Ember',   icon:'🔥', previewBg:'#14110f', previewAccent:'#f59e0b', vars:{ '--body-bg':'radial-gradient(circle at top left, #2a1c0e 0, #14110f 50%, #0e0b08 100%)','--bg':'#14110f','--bg-panel':'#1b1714','--border-soft':'#2a2218','--accent':'#f59e0b','--accent-strong':'#f97316','--accent-soft':'rgba(245,158,11,0.16)','--text':'#e5e7eb','--text-soft':'#a89880' }},
+    forest:   { name:'Forest',  icon:'🌿', previewBg:'#0a1a0d', previewAccent:'#22c55e', vars:{ '--body-bg':'radial-gradient(circle at top left, #122818 0, #0a1a0d 50%, #061006 100%)','--bg':'#0a1a0d','--bg-panel':'#0d1a0d','--border-soft':'#1a3022','--accent':'#22c55e','--accent-strong':'#16a34a','--accent-soft':'rgba(34,197,94,0.16)','--text':'#e5e7eb','--text-soft':'#94b8a0' }},
+    plum:     { name:'Plum',    icon:'🫐', previewBg:'#120a1e', previewAccent:'#a855f7', vars:{ '--body-bg':'radial-gradient(circle at top left, #1e1030 0, #120a1e 50%, #0d0618 100%)','--bg':'#120a1e','--bg-panel':'#160c22','--border-soft':'#2a1845','--accent':'#a855f7','--accent-strong':'#9333ea','--accent-soft':'rgba(168,85,247,0.16)','--text':'#e5e7eb','--text-soft':'#b0a0c0' }},
+    slate:    { name:'Slate',   icon:'🪨', previewBg:'#0f1117', previewAccent:'#94a3b8', vars:{ '--body-bg':'radial-gradient(circle at top left, #1a1f2e 0, #0f1117 50%, #090b10 100%)','--bg':'#0f1117','--bg-panel':'#141720','--border-soft':'#252b38','--accent':'#94a3b8','--accent-strong':'#64748b','--accent-soft':'rgba(148,163,184,0.16)','--text':'#e2e8f0','--text-soft':'#8896a5' }},
+    gold:     { name:'Gold',    icon:'✨', previewBg:'#141008', previewAccent:'#eab308', vars:{ '--body-bg':'radial-gradient(circle at top left, #231c05 0, #141008 50%, #0c0b04 100%)','--bg':'#141008','--bg-panel':'#1a1507','--border-soft':'#2e2508','--accent':'#eab308','--accent-strong':'#ca8a04','--accent-soft':'rgba(234,179,8,0.16)','--text':'#e5e7eb','--text-soft':'#b0a870' }},
+    crimson:  { name:'Crimson', icon:'🔴', previewBg:'#160808', previewAccent:'#ef4444', vars:{ '--body-bg':'radial-gradient(circle at top left, #280a0a 0, #160808 50%, #0e0404 100%)','--bg':'#160808','--bg-panel':'#1c0a0a','--border-soft':'#381010','--accent':'#ef4444','--accent-strong':'#dc2626','--accent-soft':'rgba(239,68,68,0.16)','--text':'#e5e7eb','--text-soft':'#b09898' }},
+    rose:     { name:'Rose',    icon:'🌹', previewBg:'#1a0d12', previewAccent:'#f43f5e', vars:{ '--body-bg':'radial-gradient(circle at top left, #241018 0, #1a0d12 50%, #130008 100%)','--bg':'#1a0d12','--bg-panel':'#1f0f16','--border-soft':'#3a1525','--accent':'#f43f5e','--accent-strong':'#e11d48','--accent-soft':'rgba(244,63,94,0.16)','--text':'#e5e7eb','--text-soft':'#b09aa0' }}
+  };
+  var currentThemeKey = 'midnight';
+  function applyTheme(key, save) {
+    if (save === undefined) save = true;
+    var theme = THEMES[key]; if (!theme) return;
+    var root = document.documentElement;
+    Object.entries(theme.vars).forEach(function(e) { root.style.setProperty(e[0], e[1]); });
+    currentThemeKey = key;
+    if (save) localStorage.setItem('bao-suite-theme', key);
+    document.querySelectorAll('.theme-swatch').forEach(function(s) { s.classList.toggle('active', s.dataset.theme === key); });
+  }
+  function buildThemeSwatches() {
+    var grid = document.getElementById('theme-grid');
+    if (!grid || grid.childElementCount > 0) return;
+    Object.entries(THEMES).forEach(function(e) {
+      var key = e[0], theme = e[1];
+      var sw = document.createElement('div');
+      sw.className = 'theme-swatch' + (key === currentThemeKey ? ' active' : '');
+      sw.dataset.theme = key;
+      sw.innerHTML = '<div class="theme-swatch-preview" style="background:' + theme.previewBg + '"><div class="theme-swatch-bar" style="background:' + theme.previewAccent + '"></div></div><div class="theme-swatch-label" style="background:' + theme.previewBg + ';color:#e5e7eb"><span>' + theme.icon + '</span><span>' + theme.name + '</span></div>';
+      sw.addEventListener('click', function() { applyTheme(key); });
+      grid.appendChild(sw);
+    });
+  }
+  function openThemeModal() {
+    buildThemeSwatches();
+    document.querySelectorAll('.theme-swatch').forEach(function(s) { s.classList.toggle('active', s.dataset.theme === currentThemeKey); });
+    document.getElementById('theme-modal').classList.add('show');
+  }
+  function closeThemeModal() { document.getElementById('theme-modal').classList.remove('show'); }
+  document.getElementById('toggle-theme').addEventListener('click', openThemeModal);
+  document.getElementById('theme-modal-close').addEventListener('click', closeThemeModal);
+  document.getElementById('theme-modal').addEventListener('click', function(e) { if (e.target === this) closeThemeModal(); });
+  var saved = localStorage.getItem('bao-suite-theme');
+  if (saved && THEMES[saved]) applyTheme(saved, false);
+})();
+</script>
+
+</body>
+</html>

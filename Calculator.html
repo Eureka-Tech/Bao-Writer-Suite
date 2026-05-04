@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Calculator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+  :root {
+    --bg: #0b1120;
+    --bg-panel: #020617;
+    --chrome-bg: #020617;
+    --body-bg: radial-gradient(circle at top left, #1e293b 0, #0b1120 50%, #020617 100%);
+    --border-soft: #1f2937;
+    --accent: #38bdf8;
+    --accent-strong: #0ea5e9;
+    --accent-soft: rgba(56,189,248,0.18);
+    --text: #e5e7eb;
+    --text-soft: #9ca3af;
+    --danger: #f97373;
+    --success: #22c55e;
+    --radius: 8px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--body-bg);
+    color: var(--text);
+    padding: 0;
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .calculator {
+    background: var(--bg-panel);
+    border-radius: 0;
+    border: none;
+    box-shadow: none;
+    padding: 20px;
+    width: 100%;
+    max-width: 100%;
+    min-height: 100vh;
+    position: relative;
+  }
+
+  .calc-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+
+  .calc-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .mode-toggle {
+    display: flex;
+    gap: 4px;
+    background: rgba(15,23,42,0.9);
+    padding: 4px;
+    border-radius: 8px;
+    border: 1px solid var(--border-soft);
+  }
+
+  .mode-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-soft);
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 600;
+    transition: all 0.2s ease;
+  }
+
+  .mode-btn.active {
+    background: var(--accent);
+    color: #020617;
+  }
+
+  .mode-btn:hover:not(.active) {
+    background: rgba(56,189,248,0.1);
+    color: var(--accent);
+  }
+
+  .display {
+    background: rgba(15,23,42,0.9);
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+    min-height: 120px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+
+  .expression {
+    font-size: 14px;
+    color: var(--text-soft);
+    min-height: 24px;
+    margin-bottom: 8px;
+    word-wrap: break-word;
+    text-align: right;
+  }
+
+  .result {
+    font-size: 36px;
+    font-weight: 600;
+    color: var(--text);
+    text-align: right;
+    word-wrap: break-word;
+    user-select: text;
+  }
+
+  .result.error {
+    color: var(--danger);
+    font-size: 16px;
+  }
+
+  .display-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .action-btn {
+    background: rgba(56,189,248,0.1);
+    border: 1px solid rgba(56,189,248,0.3);
+    color: var(--accent);
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 600;
+    transition: all 0.2s ease;
+    flex: 1;
+  }
+
+  .action-btn:hover {
+    background: rgba(56,189,248,0.2);
+    border-color: var(--accent);
+  }
+
+  .action-btn:active {
+    transform: scale(0.95);
+  }
+
+  .memory-bar {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 15px;
+    padding: 8px;
+    background: rgba(15,23,42,0.6);
+    border-radius: 8px;
+    border: 1px solid var(--border-soft);
+  }
+
+  .memory-btn {
+    flex: 1;
+    background: transparent;
+    border: 1px solid var(--border-soft);
+    color: var(--text-soft);
+    padding: 8px 4px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 600;
+    transition: all 0.2s ease;
+  }
+
+  .memory-btn:hover {
+    background: rgba(56,189,248,0.1);
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .memory-btn:active {
+    transform: scale(0.95);
+  }
+
+  .memory-btn.has-value {
+    color: var(--success);
+    border-color: var(--success);
+  }
+
+  .buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  .buttons.scientific {
+    grid-template-columns: repeat(5, 1fr);
+  }
+
+  .btn {
+    background: rgba(148,163,184,0.1);
+    border: 1px solid var(--border-soft);
+    color: var(--text);
+    padding: 20px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 600;
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .btn:hover {
+    background: rgba(148,163,184,0.2);
+    border-color: rgba(148,163,184,0.5);
+    transform: translateY(-2px);
+  }
+
+  .btn:active {
+    transform: scale(0.95);
+  }
+
+  .btn.operator {
+    background: rgba(56,189,248,0.15);
+    border-color: rgba(56,189,248,0.3);
+    color: var(--accent);
+  }
+
+  .btn.operator:hover {
+    background: rgba(56,189,248,0.25);
+    border-color: var(--accent);
+  }
+
+  .btn.equals {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #020617;
+  }
+
+  .btn.equals:hover {
+    background: var(--accent-strong);
+  }
+
+  .btn.clear {
+    background: rgba(249,115,115,0.15);
+    border-color: rgba(249,115,115,0.3);
+    color: var(--danger);
+  }
+
+  .btn.clear:hover {
+    background: rgba(249,115,115,0.25);
+    border-color: var(--danger);
+  }
+
+  .btn.span-2 {
+    grid-column: span 2;
+  }
+
+  .history-panel {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-soft);
+  }
+
+  .history-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .history-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-soft);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .history-clear {
+    background: transparent;
+    border: none;
+    color: var(--danger);
+    cursor: pointer;
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    transition: all 0.2s ease;
+  }
+
+  .history-clear:hover {
+    background: rgba(249,115,115,0.15);
+  }
+
+  .history-list {
+    max-height: 200px;
+    overflow-y: auto;
+  }
+
+  .history-item {
+    padding: 8px;
+    margin-bottom: 4px;
+    background: rgba(15,23,42,0.6);
+    border: 1px solid var(--border-soft);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .history-item:hover {
+    background: rgba(56,189,248,0.1);
+    border-color: var(--accent);
+  }
+
+  .history-expression {
+    font-size: 12px;
+    color: var(--text-soft);
+    margin-bottom: 4px;
+  }
+
+  .history-result {
+    font-size: 14px;
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .tooltip {
+    position: fixed;
+    background: rgba(0,0,0,0.9);
+    color: var(--text);
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    pointer-events: none;
+    z-index: 10000;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    white-space: nowrap;
+  }
+
+  .tooltip.visible {
+    opacity: 1;
+  }
+
+  .swap-btn {
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    color: #020617;
+    padding: 10px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 18px;
+    font-weight: 600;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin: -10px auto;
+    position: relative;
+    z-index: 10;
+    box-shadow: 0 4px 12px rgba(56,189,248,0.4);
+  }
+
+  .swap-btn:hover {
+    background: var(--accent-strong);
+    transform: rotate(180deg) scale(1.1);
+  }
+
+  .swap-btn:active {
+    transform: rotate(180deg) scale(0.95);
+  }
+
+  @media (max-width: 480px) {
+    .calculator {
+      max-width: 100%;
+    }
+
+    .btn {
+      padding: 16px 8px;
+      font-size: 14px;
+    }
+
+    .result {
+      font-size: 28px;
+    }
+
+    .buttons.scientific {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+
+  /* ── Theme Picker Modal ──────────────────────────────────────── */
+  #toggle-theme {
+    background: rgba(56,189,248,0.1);
+    border: 1px solid rgba(56,189,248,0.3);
+    color: var(--accent);
+    padding: 5px 11px;
+    border-radius: 8px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  #toggle-theme:hover { background: var(--accent-soft); }
+  .theme-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.82); display: none; justify-content: center; align-items: center; z-index: 10000; }
+  .theme-modal.show { display: flex; }
+  .theme-modal-box { background: var(--bg-panel); border: 1px solid var(--border-soft); border-radius: 14px; padding: 22px 24px 18px; max-width: 480px; width: 92%; box-shadow: 0 24px 70px rgba(0,0,0,0.92); }
+  .theme-modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .theme-modal-title { font-size: 16px; font-weight: 700; color: var(--accent); letter-spacing: 0.02em; }
+  .theme-modal-close-btn { background: none; border: none; color: var(--text-soft); font-size: 18px; cursor: pointer; padding: 2px 6px; border-radius: 4px; }
+  .theme-modal-close-btn:hover { color: var(--text); }
+  .theme-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .theme-swatch { border: 2px solid rgba(148,163,184,0.2); border-radius: 10px; overflow: hidden; cursor: pointer; transition: border-color 0.15s, transform 0.1s, box-shadow 0.15s; }
+  .theme-swatch:hover { transform: scale(1.04); box-shadow: 0 6px 20px rgba(0,0,0,0.5); }
+  .theme-swatch.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 6px 20px rgba(0,0,0,0.5); }
+  .theme-swatch-preview { height: 44px; display: flex; align-items: flex-end; padding: 6px 8px; }
+  .theme-swatch-bar { height: 5px; border-radius: 3px; width: 100%; opacity: 0.9; }
+  .theme-swatch-label { padding: 5px 8px; font-size: 11px; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+  .theme-modal-footer { margin-top: 16px; font-size: 11px; color: var(--text-soft); text-align: center; opacity: 0.8; }
+</style>
+</head>
+<body>
+
+<div class="calculator">
+  <div class="calc-header">
+    <div class="calc-title">🔢 Calculator</div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <button id="toggle-theme" title="Change color theme">🎨 Theme</button>
+      <div class="mode-toggle">
+      <button class="mode-btn active" id="mode-standard">Standard</button>
+      <button class="mode-btn" id="mode-scientific">Scientific</button>
+      <button class="mode-btn" id="mode-converter">Converter</button>
+    </div>
+    </div>
+  </div>
+
+  <!-- Calculator Display (for Standard & Scientific modes) -->
+  <div id="calc-display" class="display">
+    <div class="expression" id="expression"></div>
+    <div class="result" id="result">0</div>
+    <div class="display-actions">
+      <button class="action-btn" id="copy-btn">📋 Copy</button>
+      <button class="action-btn" id="paste-btn">📄 Paste</button>
+    </div>
+  </div>
+
+  <div class="memory-bar" id="memory-bar">
+    <button class="memory-btn" id="mc-btn" title="Memory Clear">MC</button>
+    <button class="memory-btn" id="mr-btn" title="Memory Recall">MR</button>
+    <button class="memory-btn" id="m-plus-btn" title="Memory Add">M+</button>
+    <button class="memory-btn" id="m-minus-btn" title="Memory Subtract">M-</button>
+    <button class="memory-btn" id="ms-btn" title="Memory Store">MS</button>
+  </div>
+
+  <div class="buttons" id="buttons">
+    <!-- Buttons will be generated by JavaScript -->
+  </div>
+
+  <!-- Converter Panel (hidden by default) -->
+  <div id="converter-panel" style="display: none;">
+    <div style="margin-bottom: 15px;">
+      <select id="converter-type" style="width: 100%; padding: 10px; border-radius: 8px; background: rgba(15,23,42,0.9); border: 1px solid var(--border-soft); color: var(--text); font-size: 14px;">
+        <option value="length">Length</option>
+        <option value="weight">Weight / Mass</option>
+        <option value="temperature">Temperature</option>
+        <option value="volume">Volume</option>
+        <option value="area">Area</option>
+        <option value="speed">Speed</option>
+        <option value="time">Time</option>
+        <option value="data">Data</option>
+      </select>
+    </div>
+
+    <div style="background: rgba(15,23,42,0.9); border: 1px solid var(--border-soft); border-radius: 12px; padding: 15px; margin-bottom: 15px;">
+      <label style="font-size: 11px; color: var(--text-soft); margin-bottom: 5px; display: block;">FROM</label>
+      <select id="from-unit" style="width: 100%; padding: 8px; border-radius: 6px; background: var(--bg-panel); border: 1px solid var(--border-soft); color: var(--text); margin-bottom: 10px;"></select>
+      <input type="number" id="from-value" value="1" style="width: 100%; padding: 12px; border-radius: 6px; background: var(--bg-panel); border: 1px solid var(--border-soft); color: var(--text); font-size: 18px; font-weight: 600;">
+    </div>
+
+    <button class="swap-btn" id="swap-units" title="Swap units">⇅</button>
+
+    <div style="background: rgba(15,23,42,0.9); border: 1px solid var(--border-soft); border-radius: 12px; padding: 15px; margin-top: 15px;">
+      <label style="font-size: 11px; color: var(--text-soft); margin-bottom: 5px; display: block;">TO</label>
+      <select id="to-unit" style="width: 100%; padding: 8px; border-radius: 6px; background: var(--bg-panel); border: 1px solid var(--border-soft); color: var(--text); margin-bottom: 10px;"></select>
+      <div id="to-value" style="width: 100%; padding: 12px; border-radius: 6px; background: rgba(56,189,248,0.1); border: 1px solid var(--accent); color: var(--accent); font-size: 18px; font-weight: 600; min-height: 45px;">1</div>
+    </div>
+  </div>
+
+  <div class="history-panel" id="history-panel">
+    <div class="history-header">
+      <div class="history-title">History</div>
+      <button class="history-clear" id="history-clear">Clear</button>
+    </div>
+    <div class="history-list" id="history-list">
+      <div style="text-align: center; color: var(--text-soft); font-size: 12px; padding: 20px;">
+        No history yet
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<!-- ── Theme Picker Modal ──────────────────────────────────── -->
+<div id="theme-modal" class="theme-modal">
+  <div class="theme-modal-box">
+    <div class="theme-modal-header">
+      <span class="theme-modal-title">🎨 Color Theme</span>
+      <button class="theme-modal-close-btn" id="theme-modal-close" title="Close">✕</button>
+    </div>
+    <div class="theme-grid" id="theme-grid"></div>
+    <div class="theme-modal-footer">Theme is shared across the BAO Suite and saved automatically.</div>
+  </div>
+</div>
+
+<script>
+  // Window position and size management
+  function saveWindowState() {
+    // Save window dimensions and position
+    localStorage.setItem('calc-window-width', window.outerWidth);
+    localStorage.setItem('calc-window-height', window.outerHeight);
+    localStorage.setItem('calc-window-x', window.screenX);
+    localStorage.setItem('calc-window-y', window.screenY);
+  }
+
+  // Restore window state on load (for popup windows)
+  function restoreWindowState() {
+    const savedWidth = localStorage.getItem('calc-window-width');
+    const savedHeight = localStorage.getItem('calc-window-height');
+    const savedX = localStorage.getItem('calc-window-x');
+    const savedY = localStorage.getItem('calc-window-y');
+    
+    if (savedWidth && savedHeight && savedX && savedY) {
+      try {
+        // Try to resize and move window (works in popups)
+        window.resizeTo(parseInt(savedWidth), parseInt(savedHeight));
+        window.moveTo(parseInt(savedX), parseInt(savedY));
+      } catch (e) {
+        // Silently fail if not allowed (e.g., in app mode)
+      }
+    }
+  }
+
+  // Save window state on resize and move
+  window.addEventListener('resize', () => {
+    clearTimeout(window.resizeTimeout);
+    window.resizeTimeout = setTimeout(saveWindowState, 500);
+  });
+
+  // Track window movement via periodic check
+  let lastX = window.screenX;
+  let lastY = window.screenY;
+  setInterval(() => {
+    if (window.screenX !== lastX || window.screenY !== lastY) {
+      lastX = window.screenX;
+      lastY = window.screenY;
+      saveWindowState();
+    }
+  }, 1000);
+
+  // Save state when closing
+  window.addEventListener('beforeunload', saveWindowState);
+
+  // Elements
+  const expression = document.getElementById('expression');
+  const result = document.getElementById('result');
+  const buttonsContainer = document.getElementById('buttons');
+  const modeStandard = document.getElementById('mode-standard');
+  const modeScientific = document.getElementById('mode-scientific');
+  const modeConverter = document.getElementById('mode-converter');
+  const calcDisplay = document.getElementById('calc-display');
+  const memoryBar = document.getElementById('memory-bar');
+  const converterPanel = document.getElementById('converter-panel');
+  const historyPanel = document.getElementById('history-panel');
+  const copyBtn = document.getElementById('copy-btn');
+  const pasteBtn = document.getElementById('paste-btn');
+  const mcBtn = document.getElementById('mc-btn');
+  const mrBtn = document.getElementById('mr-btn');
+  const mPlusBtn = document.getElementById('m-plus-btn');
+  const mMinusBtn = document.getElementById('m-minus-btn');
+  const msBtn = document.getElementById('ms-btn');
+  const historyList = document.getElementById('history-list');
+  const historyClear = document.getElementById('history-clear');
+  const tooltip = document.getElementById('tooltip');
+  const converterType = document.getElementById('converter-type');
+  const fromUnit = document.getElementById('from-unit');
+  const toUnit = document.getElementById('to-unit');
+  const fromValue = document.getElementById('from-value');
+  const toValue = document.getElementById('to-value');
+  const swapUnits = document.getElementById('swap-units');
+
+  // State
+  let currentExpression = '';
+  let currentResult = '0';
+  let lastResult = null;
+  let lastOperator = null;
+  let lastOperand = null;
+  let memory = 0;
+  let mode = 'standard';
+  let history = [];
+
+  // Button layouts
+  const standardButtons = [
+    { label: '%', value: '%', type: 'operator' },
+    { label: 'CE', value: 'CE', type: 'clear' },
+    { label: 'C', value: 'C', type: 'clear' },
+    { label: '⌫', value: 'backspace', type: 'clear' },
+    { label: '7', value: '7', type: 'number' },
+    { label: '8', value: '8', type: 'number' },
+    { label: '9', value: '9', type: 'number' },
+    { label: '÷', value: '/', type: 'operator' },
+    { label: '4', value: '4', type: 'number' },
+    { label: '5', value: '5', type: 'number' },
+    { label: '6', value: '6', type: 'number' },
+    { label: '×', value: '*', type: 'operator' },
+    { label: '1', value: '1', type: 'number' },
+    { label: '2', value: '2', type: 'number' },
+    { label: '3', value: '3', type: 'number' },
+    { label: '−', value: '-', type: 'operator' },
+    { label: '±', value: 'negate', type: 'operator' },
+    { label: '0', value: '0', type: 'number' },
+    { label: '.', value: '.', type: 'number' },
+    { label: '+', value: '+', type: 'operator' },
+    { label: '=', value: '=', type: 'equals', span: 4 }
+  ];
+
+  const scientificButtons = [
+    { label: 'sin', value: 'sin', type: 'operator' },
+    { label: 'cos', value: 'cos', type: 'operator' },
+    { label: 'tan', value: 'tan', type: 'operator' },
+    { label: 'ln', value: 'ln', type: 'operator' },
+    { label: 'log', value: 'log', type: 'operator' },
+    { label: 'x²', value: 'square', type: 'operator' },
+    { label: 'x³', value: 'cube', type: 'operator' },
+    { label: 'xʸ', value: '^', type: 'operator' },
+    { label: '√', value: 'sqrt', type: 'operator' },
+    { label: 'π', value: 'pi', type: 'number' },
+    { label: '(', value: '(', type: 'operator' },
+    { label: ')', value: ')', type: 'operator' },
+    { label: '%', value: '%', type: 'operator' },
+    { label: 'CE', value: 'CE', type: 'clear' },
+    { label: 'C', value: 'C', type: 'clear' },
+    { label: '⌫', value: 'backspace', type: 'clear' },
+    { label: 'e', value: 'e', type: 'number' },
+    { label: '÷', value: '/', type: 'operator' },
+    { label: '7', value: '7', type: 'number' },
+    { label: '8', value: '8', type: 'number' },
+    { label: '9', value: '9', type: 'number' },
+    { label: '1/x', value: 'reciprocal', type: 'operator' },
+    { label: '×', value: '*', type: 'operator' },
+    { label: '4', value: '4', type: 'number' },
+    { label: '5', value: '5', type: 'number' },
+    { label: '6', value: '6', type: 'number' },
+    { label: 'n!', value: 'factorial', type: 'operator' },
+    { label: '−', value: '-', type: 'operator' },
+    { label: '1', value: '1', type: 'number' },
+    { label: '2', value: '2', type: 'number' },
+    { label: '3', value: '3', type: 'number' },
+    { label: '±', value: 'negate', type: 'operator' },
+    { label: '+', value: '+', type: 'operator' },
+    { label: '0', value: '0', type: 'number' },
+    { label: '.', value: '.', type: 'number' },
+    { label: '=', value: '=', type: 'equals', span: 2 }
+  ];
+
+  // Converter data
+  const converters = {
+    length: {
+      units: {
+        'Meters': 1,
+        'Kilometers': 0.001,
+        'Centimeters': 100,
+        'Millimeters': 1000,
+        'Miles': 0.000621371,
+        'Yards': 1.09361,
+        'Feet': 3.28084,
+        'Inches': 39.3701
+      }
+    },
+    weight: {
+      units: {
+        'Kilograms': 1,
+        'Grams': 1000,
+        'Milligrams': 1000000,
+        'Metric Tons': 0.001,
+        'Pounds': 2.20462,
+        'Ounces': 35.274,
+        'Tons (US)': 0.00110231
+      }
+    },
+    temperature: {
+      convert: (value, from, to) => {
+        // Convert to Celsius first
+        let celsius;
+        if (from === 'Celsius') celsius = value;
+        else if (from === 'Fahrenheit') celsius = (value - 32) * 5/9;
+        else if (from === 'Kelvin') celsius = value - 273.15;
+        
+        // Convert from Celsius to target
+        if (to === 'Celsius') return celsius;
+        else if (to === 'Fahrenheit') return celsius * 9/5 + 32;
+        else if (to === 'Kelvin') return celsius + 273.15;
+      },
+      units: ['Celsius', 'Fahrenheit', 'Kelvin']
+    },
+    volume: {
+      units: {
+        'Liters': 1,
+        'Milliliters': 1000,
+        'Cubic Meters': 0.001,
+        'Gallons (US)': 0.264172,
+        'Quarts (US)': 1.05669,
+        'Pints (US)': 2.11338,
+        'Cups (US)': 4.22675,
+        'Fluid Ounces (US)': 33.814
+      }
+    },
+    area: {
+      units: {
+        'Square Meters': 1,
+        'Square Kilometers': 0.000001,
+        'Square Centimeters': 10000,
+        'Square Miles': 3.861e-7,
+        'Square Yards': 1.19599,
+        'Square Feet': 10.7639,
+        'Acres': 0.000247105,
+        'Hectares': 0.0001
+      }
+    },
+    speed: {
+      units: {
+        'Meters/Second': 1,
+        'Kilometers/Hour': 3.6,
+        'Miles/Hour': 2.23694,
+        'Feet/Second': 3.28084,
+        'Knots': 1.94384
+      }
+    },
+    time: {
+      units: {
+        'Seconds': 1,
+        'Minutes': 1/60,
+        'Hours': 1/3600,
+        'Days': 1/86400,
+        'Weeks': 1/604800,
+        'Months (30 days)': 1/2592000,
+        'Years': 1/31536000
+      }
+    },
+    data: {
+      units: {
+        'Bytes': 1,
+        'Kilobytes': 1/1024,
+        'Megabytes': 1/(1024*1024),
+        'Gigabytes': 1/(1024*1024*1024),
+        'Terabytes': 1/(1024*1024*1024*1024),
+        'Bits': 8,
+        'Kilobits': 8/1024,
+        'Megabits': 8/(1024*1024),
+        'Gigabits': 8/(1024*1024*1024)
+      }
+    }
+  };
+
+  // Load saved state
+  function loadState() {
+    const savedMode = localStorage.getItem('calc-mode');
+    const savedMemory = localStorage.getItem('calc-memory');
+    const savedHistory = localStorage.getItem('calc-history');
+
+    if (savedMode) {
+      mode = savedMode;
+      if (mode === 'scientific') {
+        modeStandard.classList.remove('active');
+        modeScientific.classList.add('active');
+        buttonsContainer.classList.add('scientific');
+      } else if (mode === 'converter') {
+        modeStandard.classList.remove('active');
+        modeConverter.classList.add('active');
+        calcDisplay.style.display = 'none';
+        memoryBar.style.display = 'none';
+        buttonsContainer.style.display = 'none';
+        converterPanel.style.display = 'block';
+        historyPanel.style.display = 'none';
+        updateConverterUnits();
+      }
+    }
+
+    if (savedMemory) {
+      memory = parseFloat(savedMemory);
+      updateMemoryButtons();
+    }
+
+    if (savedHistory) {
+      history = JSON.parse(savedHistory);
+      renderHistory();
+    }
+
+    if (mode !== 'converter') {
+      renderButtons();
+    }
+  }
+
+  // Save state
+  function saveState() {
+    localStorage.setItem('calc-mode', mode);
+    localStorage.setItem('calc-memory', memory.toString());
+    localStorage.setItem('calc-history', JSON.stringify(history));
+  }
+
+  // Render buttons
+  function renderButtons() {
+    const buttons = mode === 'standard' ? standardButtons : scientificButtons;
+    buttonsContainer.innerHTML = '';
+
+    buttons.forEach(btn => {
+      const button = document.createElement('button');
+      button.className = `btn ${btn.type}${btn.span ? ' span-' + btn.span : ''}`;
+      button.textContent = btn.label;
+      button.dataset.value = btn.value;
+      button.addEventListener('click', () => handleButtonClick(btn.value));
+      buttonsContainer.appendChild(button);
+    });
+  }
+
+  // Handle button clicks
+  function handleButtonClick(value) {
+    switch (value) {
+      case 'C':
+        clearAll();
+        break;
+      case 'CE':
+        clearEntry();
+        break;
+      case 'backspace':
+        backspace();
+        break;
+      case '=':
+        calculate();
+        break;
+      case 'negate':
+        negate();
+        break;
+      case 'square':
+        applyFunction(x => x * x, '²');
+        break;
+      case 'cube':
+        applyFunction(x => x * x * x, '³');
+        break;
+      case 'sqrt':
+        applyFunction(Math.sqrt, '√');
+        break;
+      case 'reciprocal':
+        applyFunction(x => 1 / x, '1/');
+        break;
+      case 'factorial':
+        applyFunction(factorial, '!');
+        break;
+      case 'sin':
+        applyFunction(x => Math.sin(x * Math.PI / 180), 'sin');
+        break;
+      case 'cos':
+        applyFunction(x => Math.cos(x * Math.PI / 180), 'cos');
+        break;
+      case 'tan':
+        applyFunction(x => Math.tan(x * Math.PI / 180), 'tan');
+        break;
+      case 'ln':
+        applyFunction(Math.log, 'ln');
+        break;
+      case 'log':
+        applyFunction(Math.log10, 'log');
+        break;
+      case 'pi':
+        appendValue(Math.PI.toString());
+        break;
+      case 'e':
+        appendValue(Math.E.toString());
+        break;
+      default:
+        appendValue(value);
+    }
+  }
+
+  // Factorial function
+  function factorial(n) {
+    if (n < 0) return NaN;
+    if (n === 0 || n === 1) return 1;
+    let result = 1;
+    for (let i = 2; i <= n; i++) {
+      result *= i;
+    }
+    return result;
+  }
+
+  // Apply function to current result
+  function applyFunction(fn, symbol) {
+    try {
+      const current = parseFloat(currentResult);
+      if (isNaN(current)) {
+        showError('Invalid input');
+        return;
+      }
+      const newResult = fn(current);
+      if (!isFinite(newResult)) {
+        showError('Cannot compute');
+        return;
+      }
+      currentExpression = `${symbol}(${current})`;
+      currentResult = formatNumber(newResult);
+      lastResult = newResult;
+      updateDisplay();
+    } catch (err) {
+      showError('Error');
+    }
+  }
+
+  // Append value to expression
+  function appendValue(value) {
+    if (currentResult.includes('Error')) {
+      clearAll();
+    }
+
+    // If last operation was =, start new expression
+    if (lastResult !== null && !currentExpression.includes('=')) {
+      currentExpression = '';
+      currentResult = '0';
+      lastResult = null;
+      lastOperator = null;
+      lastOperand = null;
+    }
+
+    // Handle operators
+    if (['+', '-', '*', '/', '^', '%'].includes(value)) {
+      if (currentExpression === '' && currentResult !== '0') {
+        currentExpression = currentResult;
+      }
+      // Prevent double operators
+      if (currentExpression && !['+', '-', '*', '/', '^', '%'].includes(currentExpression.slice(-1))) {
+        currentExpression += ` ${value} `;
+        currentResult = '0'; // Reset for next number
+      }
+      // Clear repeat operation when operator changes
+      lastOperator = null;
+      lastOperand = null;
+    }
+    // Handle parentheses
+    else if (value === '(' || value === ')') {
+      currentExpression += value;
+      lastOperator = null;
+      lastOperand = null;
+    }
+    // Handle numbers and decimal point
+    else {
+      if (currentResult === '0' && value !== '.') {
+        currentResult = value;
+      } else {
+        currentResult += value;
+      }
+    }
+
+    updateDisplay();
+  }
+
+  // Calculate result
+  function calculate() {
+    try {
+      // Check if this is a repeated equals (no new input)
+      if (currentExpression.includes('=') && lastOperator && lastOperand !== null) {
+        // Repeat the last operation
+        const current = lastResult;
+        let newResult;
+        
+        switch (lastOperator) {
+          case '+': newResult = current + lastOperand; break;
+          case '-': newResult = current - lastOperand; break;
+          case '*': newResult = current * lastOperand; break;
+          case '/': newResult = current / lastOperand; break;
+          case '^': newResult = Math.pow(current, lastOperand); break;
+          default: return;
+        }
+        
+        if (!isFinite(newResult)) {
+          showError('Cannot divide by zero');
+          return;
+        }
+        
+        // Add to history
+        const repeatExpr = `${formatNumber(current)} ${lastOperator} ${formatNumber(lastOperand)}`;
+        addToHistory(repeatExpr, newResult);
+        
+        currentExpression = repeatExpr + ' =';
+        currentResult = formatNumber(newResult);
+        lastResult = newResult;
+        updateDisplay();
+        return;
+      }
+      
+      if (currentExpression === '' && currentResult === '0') return;
+
+      let expr = currentExpression;
+      if (currentResult && currentResult !== '0') {
+        expr += (expr ? ' ' : '') + currentResult;
+      }
+
+      // Extract last operator and operand for repeat functionality
+      const tokens = expr.trim().split(/\s+/);
+      if (tokens.length >= 3) {
+        const op = tokens[tokens.length - 2];
+        const operand = parseFloat(tokens[tokens.length - 1]);
+        if (['+', '-', '*', '/', '^'].includes(op) && !isNaN(operand)) {
+          lastOperator = op;
+          lastOperand = operand;
+        }
+      }
+
+      // Replace ^ with ** for power
+      expr = expr.replace(/\^/g, '**');
+      // Replace % with /100
+      expr = expr.replace(/(\d+(\.\d+)?)\s*%/g, '($1/100)');
+
+      const evalResult = eval(expr);
+
+      if (!isFinite(evalResult)) {
+        showError('Cannot divide by zero');
+        return;
+      }
+
+      // Add to history
+      addToHistory(expr, evalResult);
+
+      currentExpression = expr + ' =';
+      currentResult = formatNumber(evalResult);
+      lastResult = evalResult;
+      updateDisplay();
+    } catch (err) {
+      showError('Invalid expression');
+    }
+  }
+
+  // Format number for display
+  function formatNumber(num) {
+    if (!isFinite(num)) return 'Error';
+    
+    // Round to avoid floating point issues
+    const rounded = Math.round(num * 1e10) / 1e10;
+    
+    // Use scientific notation for very large or small numbers
+    if (Math.abs(rounded) >= 1e10 || (Math.abs(rounded) < 1e-6 && rounded !== 0)) {
+      return rounded.toExponential(6);
+    }
+    
+    return rounded.toString();
+  }
+
+  // Show error
+  function showError(message) {
+    currentResult = message;
+    result.classList.add('error');
+    updateDisplay();
+    setTimeout(() => {
+      result.classList.remove('error');
+    }, 2000);
+  }
+
+  // Clear all
+  function clearAll() {
+    currentExpression = '';
+    currentResult = '0';
+    lastResult = null;
+    updateDisplay();
+  }
+
+  // Clear entry
+  function clearEntry() {
+    currentResult = '0';
+    updateDisplay();
+  }
+
+  // Backspace
+  function backspace() {
+    if (currentResult.length > 1) {
+      currentResult = currentResult.slice(0, -1);
+    } else {
+      currentResult = '0';
+    }
+    updateDisplay();
+  }
+
+  // Negate
+  function negate() {
+    if (currentResult !== '0' && !currentResult.includes('Error')) {
+      if (currentResult.startsWith('-')) {
+        currentResult = currentResult.slice(1);
+      } else {
+        currentResult = '-' + currentResult;
+      }
+      updateDisplay();
+    }
+  }
+
+  // Update display
+  function updateDisplay() {
+    expression.textContent = currentExpression;
+    result.textContent = currentResult;
+  }
+
+  // Memory functions
+  function updateMemoryButtons() {
+    const hasMemory = memory !== 0;
+    [mcBtn, mrBtn, mPlusBtn, mMinusBtn].forEach(btn => {
+      if (hasMemory) {
+        btn.classList.add('has-value');
+      } else {
+        btn.classList.remove('has-value');
+      }
+    });
+    saveState();
+  }
+
+  mcBtn.addEventListener('click', () => {
+    memory = 0;
+    updateMemoryButtons();
+    showTooltip('Memory cleared');
+  });
+
+  mrBtn.addEventListener('click', () => {
+    if (memory !== 0) {
+      currentResult = formatNumber(memory);
+      lastResult = null;
+      updateDisplay();
+      showTooltip('Memory recalled');
+    }
+  });
+
+  mPlusBtn.addEventListener('click', () => {
+    const val = parseFloat(currentResult);
+    if (!isNaN(val)) {
+      memory += val;
+      updateMemoryButtons();
+      showTooltip('Added to memory');
+    }
+  });
+
+  mMinusBtn.addEventListener('click', () => {
+    const val = parseFloat(currentResult);
+    if (!isNaN(val)) {
+      memory -= val;
+      updateMemoryButtons();
+      showTooltip('Subtracted from memory');
+    }
+  });
+
+  msBtn.addEventListener('click', () => {
+    const val = parseFloat(currentResult);
+    if (!isNaN(val)) {
+      memory = val;
+      updateMemoryButtons();
+      showTooltip('Stored in memory');
+    }
+  });
+
+  // Copy and paste
+  copyBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(currentResult);
+      showTooltip('Copied to clipboard!');
+    } catch (err) {
+      // Fallback for older browsers
+      const textArea = document.createElement('textarea');
+      textArea.value = currentResult;
+      document.body.appendChild(textArea);
+      textArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textArea);
+      showTooltip('Copied to clipboard!');
+    }
+  });
+
+  pasteBtn.addEventListener('click', async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      const num = parseFloat(text);
+      if (!isNaN(num)) {
+        currentResult = formatNumber(num);
+        lastResult = null;
+        updateDisplay();
+        showTooltip('Pasted from clipboard');
+      } else {
+        showTooltip('Invalid number in clipboard');
+      }
+    } catch (err) {
+      showTooltip('Cannot access clipboard');
+    }
+  });
+
+  // History
+  function addToHistory(expr, res) {
+    history.unshift({ expression: expr, result: res });
+    if (history.length > 10) {
+      history = history.slice(0, 10);
+    }
+    renderHistory();
+    saveState();
+  }
+
+  function renderHistory() {
+    if (history.length === 0) {
+      historyList.innerHTML = '<div style="text-align: center; color: var(--text-soft); font-size: 12px; padding: 20px;">No history yet</div>';
+      return;
+    }
+
+    historyList.innerHTML = history.map((item, index) => `
+      <div class="history-item" data-index="${index}">
+        <div class="history-expression">${item.expression}</div>
+        <div class="history-result">= ${formatNumber(item.result)}</div>
+      </div>
+    `).join('');
+
+    // Add click handlers
+    historyList.querySelectorAll('.history-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const index = parseInt(item.dataset.index);
+        const historyItem = history[index];
+        currentResult = formatNumber(historyItem.result);
+        lastResult = historyItem.result;
+        currentExpression = '';
+        updateDisplay();
+        showTooltip('Loaded from history');
+      });
+    });
+  }
+
+  historyClear.addEventListener('click', () => {
+    history = [];
+    renderHistory();
+    saveState();
+    showTooltip('History cleared');
+  });
+
+  // Mode toggle
+  modeStandard.addEventListener('click', () => {
+    if (mode !== 'standard') {
+      mode = 'standard';
+      modeStandard.classList.add('active');
+      modeScientific.classList.remove('active');
+      modeConverter.classList.remove('active');
+      calcDisplay.style.display = 'block';
+      memoryBar.style.display = 'flex';
+      buttonsContainer.style.display = 'grid';
+      converterPanel.style.display = 'none';
+      historyPanel.style.display = 'block';
+      buttonsContainer.classList.remove('scientific');
+      renderButtons();
+      saveState();
+    }
+  });
+
+  modeScientific.addEventListener('click', () => {
+    if (mode !== 'scientific') {
+      mode = 'scientific';
+      modeScientific.classList.add('active');
+      modeStandard.classList.remove('active');
+      modeConverter.classList.remove('active');
+      calcDisplay.style.display = 'block';
+      memoryBar.style.display = 'flex';
+      buttonsContainer.style.display = 'grid';
+      converterPanel.style.display = 'none';
+      historyPanel.style.display = 'block';
+      buttonsContainer.classList.add('scientific');
+      renderButtons();
+      saveState();
+    }
+  });
+
+  modeConverter.addEventListener('click', () => {
+    if (mode !== 'converter') {
+      mode = 'converter';
+      modeConverter.classList.add('active');
+      modeStandard.classList.remove('active');
+      modeScientific.classList.remove('active');
+      calcDisplay.style.display = 'none';
+      memoryBar.style.display = 'none';
+      buttonsContainer.style.display = 'none';
+      converterPanel.style.display = 'block';
+      historyPanel.style.display = 'none';
+      updateConverterUnits();
+      saveState();
+    }
+  });
+
+  // Converter functionality
+  function updateConverterUnits() {
+    const type = converterType.value;
+    const converter = converters[type];
+    
+    fromUnit.innerHTML = '';
+    toUnit.innerHTML = '';
+    
+    if (type === 'temperature') {
+      converter.units.forEach(unit => {
+        fromUnit.innerHTML += `<option value="${unit}">${unit}</option>`;
+        toUnit.innerHTML += `<option value="${unit}">${unit}</option>`;
+      });
+      toUnit.selectedIndex = 1; // Default to different unit
+    } else {
+      Object.keys(converter.units).forEach(unit => {
+        fromUnit.innerHTML += `<option value="${unit}">${unit}</option>`;
+        toUnit.innerHTML += `<option value="${unit}">${unit}</option>`;
+      });
+      toUnit.selectedIndex = 1; // Default to different unit
+    }
+    
+    convertValue();
+  }
+
+  function convertValue() {
+    const type = converterType.value;
+    const converter = converters[type];
+    const from = fromUnit.value;
+    const to = toUnit.value;
+    const value = parseFloat(fromValue.value) || 0;
+    
+    let result;
+    
+    if (type === 'temperature') {
+      result = converter.convert(value, from, to);
+    } else {
+      // Convert to base unit, then to target unit
+      const baseValue = value / converter.units[from];
+      result = baseValue * converter.units[to];
+    }
+    
+    toValue.textContent = result.toFixed(8).replace(/\.?0+$/, '');
+  }
+
+  converterType.addEventListener('change', updateConverterUnits);
+  fromUnit.addEventListener('change', convertValue);
+  toUnit.addEventListener('change', convertValue);
+  fromValue.addEventListener('input', convertValue);
+  
+  swapUnits.addEventListener('click', () => {
+    // Swap the selected units
+    const tempUnit = fromUnit.value;
+    fromUnit.value = toUnit.value;
+    toUnit.value = tempUnit;
+    
+    // Swap the values
+    const currentResult = toValue.textContent;
+    fromValue.value = currentResult;
+    
+    // Recalculate
+    convertValue();
+    
+    showTooltip('Units swapped');
+  });
+
+  // Tooltip
+  function showTooltip(text) {
+    tooltip.textContent = text;
+    tooltip.style.left = '50%';
+    tooltip.style.top = '20px';
+    tooltip.style.transform = 'translateX(-50%)';
+    tooltip.classList.add('visible');
+
+    setTimeout(() => {
+      tooltip.classList.remove('visible');
+    }, 2000);
+  }
+
+  // Keyboard support
+  // Keyboard support
+  document.addEventListener('keydown', (e) => {
+    // Don't intercept if user is typing in an input field (like converter)
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') {
+      return;
+    }
+    
+    // Numbers and operators
+    if (/^[0-9+\-*/.()%]$/.test(e.key)) {
+      e.preventDefault();
+      if (e.key === '*') {
+        appendValue('*');
+      } else if (e.key === '/') {
+        appendValue('/');
+      } else {
+        appendValue(e.key);
+      }
+    }
+    // Enter or =
+    else if (e.key === 'Enter' || e.key === '=') {
+      e.preventDefault();
+      calculate();
+    }
+    // Backspace
+    else if (e.key === 'Backspace') {
+      e.preventDefault();
+      backspace();
+    }
+    // Escape
+    else if (e.key === 'Escape') {
+      e.preventDefault();
+      clearAll();
+    }
+    // c or C
+    else if (e.key.toLowerCase() === 'c' && !e.ctrlKey) {
+      e.preventDefault();
+      clearAll();
+    }
+  });
+
+  // Initialize
+  restoreWindowState();
+  loadState();
+  updateDisplay();
+
+// ── UI Theme System ─────────────────────────────────────────
+(function() {
+  var THEMES = {
+    midnight: { name:'Midnight', icon:'🌌', previewBg:'#0b1120', previewAccent:'#38bdf8', vars:{ '--body-bg':'radial-gradient(circle at top left, #1e293b 0, #0b1120 50%, #020617 100%)','--bg':'#0b1120','--bg-panel':'#020617','--border-soft':'#1f2937','--accent':'#38bdf8','--accent-strong':'#0ea5e9','--accent-soft':'rgba(56,189,248,0.18)','--text':'#e5e7eb','--text-soft':'#9ca3af' }},
+    ember:    { name:'Ember',   icon:'🔥', previewBg:'#14110f', previewAccent:'#f59e0b', vars:{ '--body-bg':'radial-gradient(circle at top left, #2a1c0e 0, #14110f 50%, #0e0b08 100%)','--bg':'#14110f','--bg-panel':'#1b1714','--border-soft':'#2a2218','--accent':'#f59e0b','--accent-strong':'#f97316','--accent-soft':'rgba(245,158,11,0.16)','--text':'#e5e7eb','--text-soft':'#a89880' }},
+    forest:   { name:'Forest',  icon:'🌿', previewBg:'#0a1a0d', previewAccent:'#22c55e', vars:{ '--body-bg':'radial-gradient(circle at top left, #122818 0, #0a1a0d 50%, #061006 100%)','--bg':'#0a1a0d','--bg-panel':'#0d1a0d','--border-soft':'#1a3022','--accent':'#22c55e','--accent-strong':'#16a34a','--accent-soft':'rgba(34,197,94,0.16)','--text':'#e5e7eb','--text-soft':'#94b8a0' }},
+    plum:     { name:'Plum',    icon:'🫐', previewBg:'#120a1e', previewAccent:'#a855f7', vars:{ '--body-bg':'radial-gradient(circle at top left, #1e1030 0, #120a1e 50%, #0d0618 100%)','--bg':'#120a1e','--bg-panel':'#160c22','--border-soft':'#2a1845','--accent':'#a855f7','--accent-strong':'#9333ea','--accent-soft':'rgba(168,85,247,0.16)','--text':'#e5e7eb','--text-soft':'#b0a0c0' }},
+    slate:    { name:'Slate',   icon:'🪨', previewBg:'#0f1117', previewAccent:'#94a3b8', vars:{ '--body-bg':'radial-gradient(circle at top left, #1a1f2e 0, #0f1117 50%, #090b10 100%)','--bg':'#0f1117','--bg-panel':'#141720','--border-soft':'#252b38','--accent':'#94a3b8','--accent-strong':'#64748b','--accent-soft':'rgba(148,163,184,0.16)','--text':'#e2e8f0','--text-soft':'#8896a5' }},
+    gold:     { name:'Gold',    icon:'✨', previewBg:'#141008', previewAccent:'#eab308', vars:{ '--body-bg':'radial-gradient(circle at top left, #231c05 0, #141008 50%, #0c0b04 100%)','--bg':'#141008','--bg-panel':'#1a1507','--border-soft':'#2e2508','--accent':'#eab308','--accent-strong':'#ca8a04','--accent-soft':'rgba(234,179,8,0.16)','--text':'#e5e7eb','--text-soft':'#b0a870' }},
+    crimson:  { name:'Crimson', icon:'🔴', previewBg:'#160808', previewAccent:'#ef4444', vars:{ '--body-bg':'radial-gradient(circle at top left, #280a0a 0, #160808 50%, #0e0404 100%)','--bg':'#160808','--bg-panel':'#1c0a0a','--border-soft':'#381010','--accent':'#ef4444','--accent-strong':'#dc2626','--accent-soft':'rgba(239,68,68,0.16)','--text':'#e5e7eb','--text-soft':'#b09898' }},
+    rose:     { name:'Rose',    icon:'🌹', previewBg:'#1a0d12', previewAccent:'#f43f5e', vars:{ '--body-bg':'radial-gradient(circle at top left, #241018 0, #1a0d12 50%, #130008 100%)','--bg':'#1a0d12','--bg-panel':'#1f0f16','--border-soft':'#3a1525','--accent':'#f43f5e','--accent-strong':'#e11d48','--accent-soft':'rgba(244,63,94,0.16)','--text':'#e5e7eb','--text-soft':'#b09aa0' }}
+  };
+  var currentThemeKey = 'midnight';
+  function applyTheme(key, save) {
+    if (save === undefined) save = true;
+    var theme = THEMES[key]; if (!theme) return;
+    var root = document.documentElement;
+    Object.entries(theme.vars).forEach(function(e) { root.style.setProperty(e[0], e[1]); });
+    currentThemeKey = key;
+    if (save) localStorage.setItem('bao-suite-theme', key);
+    document.querySelectorAll('.theme-swatch').forEach(function(s) { s.classList.toggle('active', s.dataset.theme === key); });
+  }
+  function buildThemeSwatches() {
+    var grid = document.getElementById('theme-grid');
+    if (!grid || grid.childElementCount > 0) return;
+    Object.entries(THEMES).forEach(function(e) {
+      var key = e[0], theme = e[1];
+      var sw = document.createElement('div');
+      sw.className = 'theme-swatch' + (key === currentThemeKey ? ' active' : '');
+      sw.dataset.theme = key;
+      sw.innerHTML = '<div class="theme-swatch-preview" style="background:' + theme.previewBg + '"><div class="theme-swatch-bar" style="background:' + theme.previewAccent + '"></div></div><div class="theme-swatch-label" style="background:' + theme.previewBg + ';color:#e5e7eb"><span>' + theme.icon + '</span><span>' + theme.name + '</span></div>';
+      sw.addEventListener('click', function() { applyTheme(key); });
+      grid.appendChild(sw);
+    });
+  }
+  function openThemeModal() {
+    buildThemeSwatches();
+    document.querySelectorAll('.theme-swatch').forEach(function(s) { s.classList.toggle('active', s.dataset.theme === currentThemeKey); });
+    document.getElementById('theme-modal').classList.add('show');
+  }
+  function closeThemeModal() { document.getElementById('theme-modal').classList.remove('show'); }
+  document.getElementById('toggle-theme').addEventListener('click', openThemeModal);
+  document.getElementById('theme-modal-close').addEventListener('click', closeThemeModal);
+  document.getElementById('theme-modal').addEventListener('click', function(e) { if (e.target === this) closeThemeModal(); });
+  var saved = localStorage.getItem('bao-suite-theme');
+  if (saved && THEMES[saved]) applyTheme(saved, false);
+})();
+</script>
+
+</body>
+</html>

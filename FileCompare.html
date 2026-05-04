@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced Writer - File Compare</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-1px);
+        }
+
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+            transform: translateY(-1px);
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: #6b7280;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #4b5563;
+            transform: translateY(-1px);
+        }
+
+        .stats {
+            display: flex;
+            gap: 15px;
+            font-size: 14px;
+            color: #374151;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .stat-badge {
+            background: #667eea;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-weight: bold;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .main-container {
+            flex: 1;
+            display: flex;
+            gap: 10px;
+            padding: 10px;
+            overflow: hidden;
+        }
+
+        .file-panel {
+            flex: 1;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .panel-header {
+            background: #f3f4f6;
+            padding: 10px 15px;
+            border-bottom: 2px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .panel-title {
+            font-weight: bold;
+            color: #374151;
+            font-size: 14px;
+        }
+
+        .panel-controls {
+            display: flex;
+            gap: 5px;
+        }
+
+        .btn-small {
+            padding: 4px 10px;
+            font-size: 12px;
+        }
+
+        .drop-zone {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 3px dashed #d1d5db;
+            margin: 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: #9ca3af;
+            font-size: 16px;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .drop-zone:hover {
+            border-color: #667eea;
+            background: #f9fafb;
+            color: #667eea;
+        }
+
+        .drop-zone.drag-over {
+            border-color: #667eea;
+            background: #eef2ff;
+            color: #667eea;
+        }
+
+        .content-area {
+            flex: 1;
+            overflow-y: auto;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            display: none;
+        }
+
+        .content-area.visible {
+            display: block;
+        }
+
+        .line {
+            padding: 2px 10px;
+            display: flex;
+            align-items: center;
+            border-left: 3px solid transparent;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .line:hover {
+            background: #f9fafb;
+        }
+
+        .line-number {
+            width: 50px;
+            color: #9ca3af;
+            text-align: right;
+            padding-right: 10px;
+            user-select: none;
+            flex-shrink: 0;
+        }
+
+        .line-content {
+            flex: 1;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .line-actions {
+            opacity: 0;
+            display: flex;
+            gap: 5px;
+            margin-left: 10px;
+            flex-shrink: 0;
+        }
+
+        .line:hover .line-actions {
+            opacity: 1;
+        }
+
+        .action-btn {
+            padding: 2px 6px;
+            font-size: 11px;
+            border: 1px solid #d1d5db;
+            background: white;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .action-btn:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .line.selected {
+            background: #dbeafe;
+            border-left-color: #3b82f6;
+        }
+
+        .line.added {
+            background: #d1fae5;
+            border-left-color: #10b981;
+        }
+
+        .line.removed {
+            background: #fee2e2;
+            border-left-color: #ef4444;
+        }
+
+        .line.modified {
+            background: #fef3c7;
+            border-left-color: #f59e0b;
+        }
+
+        .line.matched {
+            background: #f3f4f6;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .filename {
+            font-size: 12px;
+            color: #6b7280;
+            font-style: italic;
+            margin-left: 10px;
+        }
+
+        .legend {
+            display: flex;
+            gap: 15px;
+            font-size: 12px;
+            align-items: center;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 12px;
+            border-radius: 2px;
+            border: 1px solid #d1d5db;
+        }
+
+        .search-box {
+            padding: 6px 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 4px;
+            font-size: 13px;
+            width: 200px;
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .highlight-search {
+            background: #fbbf24;
+            color: #78350f;
+            padding: 0 2px;
+            border-radius: 2px;
+        }
+
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.95);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .loading-overlay.show {
+            display: flex;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #f3f4f6;
+            border-top: 5px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: #667eea;
+            font-weight: 500;
+            font-size: 16px;
+        }
+
+        .alignment-ruler {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #ef4444;
+            box-shadow: 0 0 5px rgba(239, 68, 68, 0.5);
+            cursor: ns-resize;
+            z-index: 100;
+            display: none;
+        }
+
+        .alignment-ruler.visible {
+            display: block;
+        }
+
+        .alignment-ruler::before {
+            content: '⋮⋮⋮';
+            position: absolute;
+            left: 50%;
+            top: -12px;
+            transform: translateX(-50%);
+            background: #ef4444;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        .main-container {
+            position: relative;
+        }
+
+        @media (max-width: 1200px) {
+            .main-container {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="title">📊 File Compare</div>
+        
+        <div class="controls">
+            <input type="text" class="search-box" id="searchBox" placeholder="Search in files...">
+            
+            <div class="stats">
+                <div class="stat-item">
+                    <span>Differences:</span>
+                    <span class="stat-badge" id="diffCount">0</span>
+                </div>
+                <div class="stat-item">
+                    <span>Selected:</span>
+                    <span class="stat-badge" id="selectedCount">0</span>
+                </div>
+            </div>
+
+            <label class="checkbox-label">
+                <input type="checkbox" id="autoSave">
+                <span>Auto-save</span>
+            </label>
+
+            <label class="checkbox-label">
+                <input type="checkbox" id="showRuler" onchange="toggleRuler()">
+                <span>Show ruler</span>
+            </label>
+
+            <button class="btn btn-secondary btn-small" onclick="clearAll()">Clear All</button>
+            <button class="btn btn-primary btn-small" onclick="compareFiles()">Compare</button>
+            <button class="btn btn-success btn-small" onclick="saveAll()">Save All</button>
+        </div>
+    </div>
+
+    <div class="header" style="padding: 10px 20px;">
+        <div class="legend">
+            <span style="font-weight: 500;">Legend:</span>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #d1fae5; border-left: 3px solid #10b981;"></div>
+                <span>Added</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #fee2e2; border-left: 3px solid #ef4444;"></div>
+                <span>Removed</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #fef3c7; border-left: 3px solid #f59e0b;"></div>
+                <span>Modified</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #f3f4f6;"></div>
+                <span>Same</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-container" id="mainContainer">
+        <div class="alignment-ruler" id="alignmentRuler"></div>
+        
+        <div class="file-panel" id="panel1">
+            <div class="loading-overlay" id="loading1">
+                <div class="spinner"></div>
+                <div class="loading-text">Loading file...</div>
+            </div>
+            <div class="panel-header">
+                <div>
+                    <span class="panel-title">File 1</span>
+                    <span class="filename" id="filename1"></span>
+                </div>
+                <div class="panel-controls">
+                    <label class="checkbox-label" style="margin-right: 10px;">
+                        <input type="checkbox" id="syncScroll1" checked>
+                        <span>Sync</span>
+                    </label>
+                    <button class="btn btn-primary btn-small" onclick="openFile(1)">Open File</button>
+                    <button class="btn btn-success btn-small" onclick="saveFile(1)">Save</button>
+                    <button class="btn btn-secondary btn-small" onclick="selectAll(1)">Select All</button>
+                </div>
+            </div>
+            <div class="drop-zone" id="dropZone1" onclick="openFile(1)">
+                Drop file here or click to browse
+            </div>
+            <div class="content-area" id="content1"></div>
+            <input type="file" class="file-input" id="fileInput1" accept=".txt,.json,.csv,.ini,.xml,.html,.css,.js,.md,.log">
+        </div>
+
+        <div class="file-panel" id="panel2">
+            <div class="loading-overlay" id="loading2">
+                <div class="spinner"></div>
+                <div class="loading-text">Loading file...</div>
+            </div>
+            <div class="panel-header">
+                <div>
+                    <span class="panel-title">File 2</span>
+                    <span class="filename" id="filename2"></span>
+                </div>
+                <div class="panel-controls">
+                    <label class="checkbox-label" style="margin-right: 10px;">
+                        <input type="checkbox" id="syncScroll2" checked>
+                        <span>Sync</span>
+                    </label>
+                    <button class="btn btn-primary btn-small" onclick="openFile(2)">Open File</button>
+                    <button class="btn btn-success btn-small" onclick="saveFile(2)">Save</button>
+                    <button class="btn btn-secondary btn-small" onclick="selectAll(2)">Select All</button>
+                </div>
+            </div>
+            <div class="drop-zone" id="dropZone2" onclick="openFile(2)">
+                Drop file here or click to browse
+            </div>
+            <div class="content-area" id="content2"></div>
+            <input type="file" class="file-input" id="fileInput2" accept=".txt,.json,.csv,.ini,.xml,.html,.css,.js,.md,.log">
+        </div>
+
+        <div class="file-panel" id="panel3">
+            <div class="loading-overlay" id="loading3">
+                <div class="spinner"></div>
+                <div class="loading-text">Loading file...</div>
+            </div>
+            <div class="panel-header">
+                <div>
+                    <span class="panel-title">File 3 (Optional)</span>
+                    <span class="filename" id="filename3"></span>
+                </div>
+                <div class="panel-controls">
+                    <label class="checkbox-label" style="margin-right: 10px;">
+                        <input type="checkbox" id="syncScroll3" checked>
+                        <span>Sync</span>
+                    </label>
+                    <button class="btn btn-primary btn-small" onclick="openFile(3)">Open File</button>
+                    <button class="btn btn-success btn-small" onclick="saveFile(3)">Save</button>
+                    <button class="btn btn-secondary btn-small" onclick="selectAll(3)">Select All</button>
+                </div>
+            </div>
+            <div class="drop-zone" id="dropZone3" onclick="openFile(3)">
+                Drop file here or click to browse
+            </div>
+            <div class="content-area" id="content3"></div>
+            <input type="file" class="file-input" id="fileInput3" accept=".txt,.json,.csv,.ini,.xml,.html,.css,.js,.md,.log">
+        </div>
+    </div>
+
+    <script>
+        const fileData = {
+            1: { path: null, content: '', lines: [], selected: new Set(), handle: null },
+            2: { path: null, content: '', lines: [], selected: new Set(), handle: null },
+            3: { path: null, content: '', lines: [], selected: new Set(), handle: null }
+        };
+
+        let searchTerm = '';
+        let isScrolling = false; // Prevent scroll loop
+        let isDraggingRuler = false;
+
+        // Initialize alignment ruler
+        const alignmentRuler = document.getElementById('alignmentRuler');
+        const mainContainer = document.getElementById('mainContainer');
+
+        function toggleRuler() {
+            const showRuler = document.getElementById('showRuler').checked;
+            if (showRuler) {
+                alignmentRuler.classList.add('visible');
+                // Position ruler at 30% from top initially
+                const containerRect = mainContainer.getBoundingClientRect();
+                alignmentRuler.style.top = (containerRect.height * 0.3) + 'px';
+            } else {
+                alignmentRuler.classList.remove('visible');
+            }
+        }
+
+        // Ruler dragging
+        alignmentRuler.addEventListener('mousedown', (e) => {
+            isDraggingRuler = true;
+            e.preventDefault();
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (!isDraggingRuler) return;
+            
+            const containerRect = mainContainer.getBoundingClientRect();
+            let newTop = e.clientY - containerRect.top;
+            
+            // Constrain within container
+            newTop = Math.max(0, Math.min(newTop, containerRect.height - 2));
+            
+            alignmentRuler.style.top = newTop + 'px';
+        });
+
+        document.addEventListener('mouseup', () => {
+            isDraggingRuler = false;
+        });
+
+        // Initialize drag and drop
+        [1, 2, 3].forEach(num => {
+            const dropZone = document.getElementById(`dropZone${num}`);
+            const fileInput = document.getElementById(`fileInput${num}`);
+
+            dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropZone.classList.add('drag-over');
+            });
+
+            dropZone.addEventListener('dragleave', () => {
+                dropZone.classList.remove('drag-over');
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('drag-over');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    loadFile(num, files[0]);
+                }
+            });
+
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    loadFile(num, e.target.files[0]);
+                }
+            });
+
+            // Add scroll synchronization
+            const contentArea = document.getElementById(`content${num}`);
+            contentArea.addEventListener('scroll', (e) => {
+                if (isScrolling) return;
+                
+                // Check if this panel has sync enabled
+                const thisSyncEnabled = document.getElementById(`syncScroll${num}`).checked;
+                if (!thisSyncEnabled) return;
+
+                const source = e.target;
+                const scrollPercentage = source.scrollTop / (source.scrollHeight - source.clientHeight);
+
+                isScrolling = true;
+                [1, 2, 3].forEach(otherNum => {
+                    if (otherNum !== num) {
+                        // Check if the other panel has sync enabled
+                        const otherSyncEnabled = document.getElementById(`syncScroll${otherNum}`).checked;
+                        if (otherSyncEnabled) {
+                            const otherContent = document.getElementById(`content${otherNum}`);
+                            if (otherContent.classList.contains('visible')) {
+                                const maxScroll = otherContent.scrollHeight - otherContent.clientHeight;
+                                otherContent.scrollTop = scrollPercentage * maxScroll;
+                            }
+                        }
+                    }
+                });
+                setTimeout(() => { isScrolling = false; }, 50);
+            });
+        });
+
+        // Search functionality
+        document.getElementById('searchBox').addEventListener('input', (e) => {
+            searchTerm = e.target.value.toLowerCase();
+            updateAllDisplays();
+        });
+
+        function openFile(num) {
+            document.getElementById(`fileInput${num}`).click();
+        }
+
+        async function loadFile(num, file) {
+            // Show loading indicator
+            document.getElementById(`loading${num}`).classList.add('show');
+            
+            try {
+                const content = await file.text();
+                fileData[num].path = file.name;
+                fileData[num].content = content;
+                fileData[num].lines = content.split('\n');
+                fileData[num].handle = file;
+                
+                document.getElementById(`filename${num}`).textContent = file.name;
+                document.getElementById(`dropZone${num}`).style.display = 'none';
+                document.getElementById(`content${num}`).classList.add('visible');
+                
+                displayContent(num);
+                updateStats();
+            } catch (error) {
+                console.error('Error loading file:', error);
+                alert('Error loading file: ' + error.message);
+            } finally {
+                // Hide loading indicator
+                document.getElementById(`loading${num}`).classList.remove('show');
+            }
+        }
+
+        function displayContent(num) {
+            const contentArea = document.getElementById(`content${num}`);
+            const lines = fileData[num].lines;
+            
+            contentArea.innerHTML = lines.map((line, idx) => {
+                const isSelected = fileData[num].selected.has(idx);
+                let displayLine = escapeHtml(line);
+                
+                // Highlight search term
+                if (searchTerm && line.toLowerCase().includes(searchTerm)) {
+                    const regex = new RegExp(`(${escapeRegex(searchTerm)})`, 'gi');
+                    displayLine = displayLine.replace(regex, '<span class="highlight-search">$1</span>');
+                }
+                
+                return `
+                    <div class="line ${isSelected ? 'selected' : ''}" data-line="${idx}" onclick="toggleLine(${num}, ${idx})">
+                        <span class="line-number">${idx + 1}</span>
+                        <span class="line-content">${displayLine}</span>
+                        <div class="line-actions">
+                            <button class="action-btn" onclick="event.stopPropagation(); copyLine(${num}, ${idx})">Copy</button>
+                            <button class="action-btn" onclick="event.stopPropagation(); copyToOthers(${num}, ${idx})">→ Others</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function compareFiles() {
+            const file1Lines = fileData[1].lines;
+            const file2Lines = fileData[2].lines;
+            
+            if (!file1Lines.length || !file2Lines.length) {
+                alert('Please load at least 2 files to compare.');
+                return;
+            }
+
+            let diffCount = 0;
+            const maxLines = Math.max(file1Lines.length, file2Lines.length);
+            
+            for (let i = 0; i < maxLines; i++) {
+                const line1 = file1Lines[i] || '';
+                const line2 = file2Lines[i] || '';
+                
+                const line1Element = document.querySelector(`#content1 .line[data-line="${i}"]`);
+                const line2Element = document.querySelector(`#content2 .line[data-line="${i}"]`);
+                
+                if (line1 !== line2) {
+                    diffCount++;
+                    
+                    if (!line1 && line2) {
+                        // Line added in file 2
+                        if (line2Element) line2Element.classList.add('added');
+                    } else if (line1 && !line2) {
+                        // Line removed in file 2
+                        if (line1Element) line1Element.classList.add('removed');
+                    } else {
+                        // Line modified
+                        if (line1Element) line1Element.classList.add('modified');
+                        if (line2Element) line2Element.classList.add('modified');
+                    }
+                } else {
+                    // Lines match
+                    if (line1Element) line1Element.classList.add('matched');
+                    if (line2Element) line2Element.classList.add('matched');
+                }
+            }
+
+            // Compare with file 3 if loaded
+            if (fileData[3].lines.length > 0) {
+                const file3Lines = fileData[3].lines;
+                
+                for (let i = 0; i < maxLines; i++) {
+                    const line1 = file1Lines[i] || '';
+                    const line3 = file3Lines[i] || '';
+                    
+                    const line3Element = document.querySelector(`#content3 .line[data-line="${i}"]`);
+                    
+                    if (line1 !== line3) {
+                        if (!line1 && line3) {
+                            if (line3Element) line3Element.classList.add('added');
+                        } else if (line1 && !line3) {
+                            // Already handled
+                        } else {
+                            if (line3Element) line3Element.classList.add('modified');
+                        }
+                    } else {
+                        if (line3Element) line3Element.classList.add('matched');
+                    }
+                }
+            }
+
+            document.getElementById('diffCount').textContent = diffCount;
+        }
+
+        function toggleLine(num, lineIdx) {
+            if (fileData[num].selected.has(lineIdx)) {
+                fileData[num].selected.delete(lineIdx);
+            } else {
+                fileData[num].selected.add(lineIdx);
+            }
+            displayContent(num);
+            updateStats();
+        }
+
+        function selectAll(num) {
+            const lines = fileData[num].lines;
+            if (fileData[num].selected.size === lines.length) {
+                fileData[num].selected.clear();
+            } else {
+                fileData[num].selected = new Set([...Array(lines.length).keys()]);
+            }
+            displayContent(num);
+            updateStats();
+        }
+
+        function copyLine(num, lineIdx) {
+            const line = fileData[num].lines[lineIdx];
+            navigator.clipboard.writeText(line);
+        }
+
+        function copyToOthers(fromNum, lineIdx) {
+            const line = fileData[fromNum].lines[lineIdx];
+            
+            [1, 2, 3].forEach(num => {
+                if (num !== fromNum && fileData[num].lines.length > 0) {
+                    if (lineIdx < fileData[num].lines.length) {
+                        fileData[num].lines[lineIdx] = line;
+                    } else {
+                        fileData[num].lines.push(line);
+                    }
+                }
+            });
+
+            updateAllDisplays();
+            
+            if (document.getElementById('autoSave').checked) {
+                saveAll();
+            }
+        }
+
+        async function saveFile(num) {
+            if (!fileData[num].path) {
+                alert('No file loaded to save.');
+                return;
+            }
+
+            const content = fileData[num].lines.join('\n');
+            
+            try {
+                // Create a blob and download
+                const blob = new Blob([content], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileData[num].path;
+                a.click();
+                URL.revokeObjectURL(url);
+                
+                // Update stored content
+                fileData[num].content = content;
+                
+                console.log(`File ${num} saved successfully.`);
+            } catch (error) {
+                console.error('Error saving file:', error);
+                alert('Error saving file: ' + error.message);
+            }
+        }
+
+        async function saveAll() {
+            for (let num = 1; num <= 3; num++) {
+                if (fileData[num].path) {
+                    await saveFile(num);
+                }
+            }
+        }
+
+        function clearAll() {
+            if (!confirm('Clear all files and start fresh?')) return;
+
+            [1, 2, 3].forEach(num => {
+                fileData[num] = { path: null, content: '', lines: [], selected: new Set(), handle: null };
+                document.getElementById(`filename${num}`).textContent = '';
+                document.getElementById(`dropZone${num}`).style.display = 'flex';
+                document.getElementById(`content${num}`).classList.remove('visible');
+                document.getElementById(`content${num}`).innerHTML = '';
+            });
+
+            updateStats();
+        }
+
+        function updateAllDisplays() {
+            [1, 2, 3].forEach(num => {
+                if (fileData[num].lines.length > 0) {
+                    displayContent(num);
+                }
+            });
+        }
+
+        function updateStats() {
+            const totalSelected = [...fileData[1].selected, ...fileData[2].selected, ...fileData[3].selected].length;
+            document.getElementById('selectedCount').textContent = totalSelected;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function escapeRegex(text) {
+            return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey) {
+                if (e.key === 's') {
+                    e.preventDefault();
+                    saveAll();
+                } else if (e.key === 'o') {
+                    e.preventDefault();
+                    openFile(1);
+                }
+            }
+        });
+
+        // Listen for messages from Enhanced Writer
+        window.addEventListener('message', (event) => {
+            // Accept messages from same origin
+            if (event.origin !== window.location.origin) return;
+            
+            if (event.data && event.data.type === 'writer-file') {
+                // Received file content from Writer - load it as file 1
+                const fileName = event.data.fileName || 'writer-content.txt';
+                const content = event.data.content || '';
+                
+                // Create a virtual file object
+                const blob = new Blob([content], { type: 'text/plain' });
+                const file = new File([blob], fileName, { type: 'text/plain' });
+                
+                // Load into panel 1
+                loadFile(1, file);
+            }
+        });
+    </script>
+</body>
+</html>

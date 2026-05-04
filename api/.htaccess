@@ -1,0 +1,12 @@
+# Block direct directory listing of this folder
+Options -Indexes
+
+# Only allow .php files to be served; block everything else
+<Files "*">
+    Order Allow,Deny
+    Deny from all
+</Files>
+<FilesMatch "\.php$">
+    Order Allow,Deny
+    Allow from all
+</FilesMatch>

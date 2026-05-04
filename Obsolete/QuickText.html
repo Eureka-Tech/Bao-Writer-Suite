@@ -1,0 +1,2939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Enhanced Writer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- PDF export library -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<style>
+  :root {
+    --bg: #0b1120;
+    --bg-editor: #020617;
+    --bg-panel: #020617;
+    --border-soft: #1f2937;
+    --accent: #38bdf8;
+    --accent-strong: #0ea5e9;
+    --accent-soft: rgba(56,189,248,0.18);
+    --text: #e5e7eb;
+    --text-soft: #9ca3af;
+    --danger: #f97373;
+    --radius: 8px;
+    --status-bg: #020617;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    padding: 16px;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: radial-gradient(circle at top left, #1e293b 0, #020617 45%, #000 100%);
+    color: var(--text);
+	background: radial-gradient(circle at top left, #2c2f36 0, #1b1d22 50%, #121316 100%);
+	background: radial-gradient(circle at top left, #2a2a2a 0, #1a1a1a 60%, #111 100%); 
+	background: #de450d; /*! red */
+	background: #357ef2;  /* Blue */
+  }
+
+  .app {
+    max-width: 1100px;
+    margin: 0 auto;
+    background: #020617;
+    border-radius: 12px;
+    border: 1px solid rgba(148,163,184,0.35);
+    box-shadow: 0 18px 45px rgba(15,23,42,0.85);
+    padding: 12px 12px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .app-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 4px 8px;
+    flex-wrap: wrap;
+  }
+
+  .app-header-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+  }
+
+  .app-title {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .app-subtitle {
+    font-size: 11px;
+    color: var(--text-soft);
+  }
+
+  .status-pill {
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(148,163,184,0.4);
+    background: rgba(15,23,42,0.9);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-soft);
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: #22c55e;
+    box-shadow: 0 0 0 4px rgba(34,197,94,0.25);
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 4px;
+    border-radius: 8px;
+    background: #020617;
+    border: 1px solid rgba(148,163,184,0.35);
+  }
+
+  .toolbar-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 6px;
+    border-radius: 999px;
+    background: #020617;
+    border: 1px solid rgba(55,65,81,0.9);
+  }
+
+  .toolbar-label {
+    font-size: 10px;
+    color: var(--accent);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding-right: 6px;
+    border-right: 1px solid rgba(56,189,248,0.3);
+    margin-right: 2px;
+    opacity: 0.85;
+  }
+
+  .btn {
+    border: none;
+    outline: none;
+    cursor: pointer;
+    background: transparent;
+    color: var(--text-soft);
+    font-size: 12px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: background 0.12s ease, color 0.12s ease, transform 0.06s ease;
+  }
+
+  .btn:hover {
+    background: rgba(15,23,42,0.9);
+    color: var(--accent);
+  }
+
+  .btn:active {
+    transform: translateY(1px);
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+    color: #020617;
+    font-weight: 500;
+    box-shadow: 0 10px 25px rgba(56,189,248,0.35);
+  }
+
+  .btn-primary:hover {
+    background: linear-gradient(135deg, var(--accent-strong), var(--accent));
+    color: #020617;
+  }
+
+  .btn-danger {
+    background: linear-gradient(135deg, #ff6b6b, #ee5a6f);
+    color: #ffffff;
+    font-weight: 500;
+    box-shadow: 0 10px 25px rgba(255,107,107,0.35);
+  }
+
+  .btn-danger:hover {
+    background: linear-gradient(135deg, #ff5252, #e04856);
+    color: #ffffff;
+  }
+
+  .btn-toggle.active {
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+  }
+
+  .editor-container {
+    display: flex;
+    border-radius: 8px 8px 0 0;
+    border: 1px solid rgba(148,163,184,0.35);
+    border-bottom: none;
+    overflow: hidden;
+    background: var(--bg-editor);
+  }
+
+  .line-numbers {
+    width: 48px;
+    padding: 8px 4px 8px 4px;
+    background: #f8f9fa;
+    border-right: 1px solid #e0e0e0;
+    color: #6b7280;
+    font-size: 14px;
+    text-align: right;
+    user-select: none;
+    white-space: nowrap;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .line-numbers div {
+    position: absolute;
+    right: 4px;
+    width: 40px;
+  }
+
+  .editor-wrapper {
+    flex: 1;
+    position: relative;
+  }
+
+  #editor {
+    padding: 8px 10px;
+    min-height: 320px;
+    max-height: 70vh;
+    overflow-y: auto;
+    outline: none;
+    background: #ffffff;
+    color: #1a1a1a;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  #editor p {
+    margin: 0 0 0.4em;
+  }
+
+  #editor ul,
+  #editor ol {
+    margin: 0.2em 0 0.4em 1.4em;
+  }
+
+  #editor hr {
+    border: none;
+    border-top: 1px solid rgba(148,163,184,0.35);
+    margin: 8px 0;
+  }
+
+  #editor blockquote {
+    margin: 15px 0;
+    padding: 12px 15px 12px 20px;
+    border-left: 4px solid var(--accent);
+    background: rgba(59, 130, 246, 0.1);
+    font-style: italic;
+    color: #4a5568;
+    border-radius: 0 6px 6px 0;
+  }
+
+  #editor img {
+    max-width: 100%;
+    height: auto;
+    cursor: move;
+    border: 2px solid transparent;
+    transition: border-color 0.2s ease;
+  }
+
+  #editor img:hover {
+    border-color: var(--accent);
+  }
+
+  #editor img.selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  /* Resize handle for images */
+  #editor img {
+    resize: both;
+    overflow: auto;
+  }
+
+  .panels {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  .panel {
+    flex: 1;
+    border-radius: 8px;
+    border: 1px solid rgba(148,163,184,0.35);
+    background: var(--bg-panel);
+    padding: 6px 8px;
+    font-size: 11px;
+    color: var(--text-soft);
+  }
+
+  .panel-header {
+    font-size: 11px;
+    margin-bottom: 4px;
+    color: var(--text);
+  }
+
+  .panel-body {
+    max-height: 120px;
+    overflow: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-size: 11px;
+    white-space: pre-wrap;
+  }
+
+  .panel.hidden {
+    display: none;
+  }
+
+  .statusbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 8px;
+    margin-bottom: 12px;
+    border-radius: 0 0 8px 8px;
+    border: 1px solid rgba(148,163,184,0.35);
+    border-top: 1px solid rgba(15,23,42,0.9);
+    background: radial-gradient(circle at top left, rgba(56,189,248,0.12), rgba(15,23,42,0.98));
+    font-size: 11px;
+    color: var(--text-soft);
+  }
+
+  .status-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .status-divider {
+    opacity: 0.5;
+  }
+
+  .status-pill-small {
+    padding: 2px 6px;
+    border-radius: 999px;
+    border: 1px solid rgba(148,163,184,0.5);
+    background: rgba(15,23,42,0.9);
+    font-size: 10px;
+  }
+
+  .status-pill-small.active {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .tooltip {
+    position: fixed;
+    background: #020617;
+    color: var(--text-soft);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 11px;
+    border: 1px solid rgba(148,163,184,0.6);
+    box-shadow: 0 10px 25px rgba(15,23,42,0.9);
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.12s ease, transform 0.12s ease;
+    z-index: 9999;
+  }
+
+  .tooltip.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Maximized mode styles */
+  .app.maximized {
+    max-width: 100%;
+    margin: 0;
+    border-radius: 0;
+    height: 100vh;
+    padding: 8px 8px 0;
+  }
+
+  .app.maximized .app-header {
+    padding: 2px 4px 4px;
+  }
+
+  .app.maximized .app-title {
+    font-size: 14px;
+  }
+
+  .app.maximized .app-subtitle {
+    display: none;
+  }
+
+  .app.maximized .toolbar {
+    padding: 3px;
+    gap: 4px;
+  }
+
+  .app.maximized .editor-container {
+    flex: 1;
+  }
+
+  .app.maximized #editor {
+    min-height: auto;
+    max-height: none;
+    height: 100%;
+  }
+
+  .app.maximized .panels {
+    display: none;
+  }
+
+  .app.maximized .statusbar {
+    font-size: 10px;
+    padding: 3px 6px;
+  }
+
+  body.maximized {
+    padding: 0;
+    overflow: hidden;
+  }
+
+  /* Page break styling */
+  .page-break {
+    page-break-after: always;
+    break-after: page;
+    border: none;
+    border-top: 2px dashed rgba(148,163,184,0.4);
+    margin: 20px 0;
+    padding: 10px 0;
+    text-align: center;
+    color: var(--text-soft);
+    font-size: 11px;
+    position: relative;
+  }
+
+  .page-break::after {
+    content: '📄 Page Break';
+    background: var(--bg-primary);
+    padding: 0 10px;
+    position: relative;
+    top: -10px;
+  }
+
+  /* Keyboard help dialog */
+  .help-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 10000;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .help-overlay.visible {
+    display: flex;
+  }
+
+  .help-dialog {
+    background: #020617;
+    border: 1px solid rgba(148,163,184,0.4);
+    border-radius: 12px;
+    padding: 20px;
+    max-width: 700px;
+    max-height: 80vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.9);
+  }
+
+  .help-dialog h2 {
+    margin: 0 0 15px 0;
+    color: var(--accent);
+    font-size: 20px;
+  }
+
+  .help-section {
+    margin-bottom: 15px;
+  }
+
+  .help-section h3 {
+    color: var(--text-primary);
+    font-size: 14px;
+    margin: 0 0 8px 0;
+    border-bottom: 1px solid rgba(148,163,184,0.2);
+    padding-bottom: 4px;
+  }
+
+  .help-shortcut {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    font-size: 12px;
+  }
+
+  .help-key {
+    background: rgba(148,163,184,0.15);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-family: 'Courier New', monospace;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .help-desc {
+    color: var(--text-soft);
+  }
+
+  .help-close {
+    background: var(--accent);
+    color: #020617;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    margin-top: 15px;
+    width: 100%;
+  }
+
+  .help-close:hover {
+    background: var(--accent-strong);
+  }
+
+  /* Link type dialog */
+  .link-option {
+    background: rgba(56,189,248,0.1);
+    border: 2px solid rgba(56,189,248,0.3);
+    border-radius: 8px;
+    padding: 15px;
+    margin: 10px 0;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .link-option:hover {
+    background: rgba(56,189,248,0.2);
+    border-color: var(--accent);
+    transform: translateX(4px);
+  }
+
+  .link-option-icon {
+    font-size: 24px;
+    min-width: 30px;
+    text-align: center;
+  }
+
+  .link-option-content {
+    flex: 1;
+  }
+
+  .link-option-title {
+    font-weight: 600;
+    color: var(--accent);
+    font-size: 14px;
+    margin-bottom: 4px;
+  }
+
+  .link-option-desc {
+    color: var(--text-soft);
+    font-size: 12px;
+  }
+
+  /* Menu collapse for all screens */
+  .menu-toggle {
+    display: inline-block;
+    background: var(--accent);
+    color: #020617;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 12px;
+    transition: all 0.2s ease;
+  }
+
+  .menu-toggle:hover {
+    background: var(--accent-strong);
+  }
+
+  .menu-toggle:active {
+    transform: scale(0.95);
+  }
+
+  /* Collapsible toolbar for all screens */
+  .toolbar {
+    max-height: 0;
+    overflow: hidden;
+    padding: 0;
+    opacity: 0;
+    transition: max-height 0.3s ease, padding 0.3s ease, opacity 0.3s ease;
+  }
+  
+  .toolbar.expanded {
+    max-height: 2000px;
+    padding: 4px;
+    opacity: 1;
+  }
+
+  @media (max-width: 720px) {
+    .app {
+      padding: 10px 8px 0;
+    }
+    
+    .toolbar {
+      flex-direction: column;
+      opacity: 1;
+    }
+    
+    .panels {
+      flex-direction: column;
+    }
+  }
+  
+</style>
+</head>
+
+
+<body>
+
+<div class="app">
+  <div class="app-header">
+    <div class="app-header-left">
+      <button class="menu-toggle" id="menu-toggle">☰ Menu</button>
+      <div>
+        <div class="app-title">Enhanced Writer</div>
+        <div class="app-subtitle">Precision drafting • paste‑ready rich text • single‑file portable • ... by Bao Coding!</div>
+      </div>
+    </div>
+    <div class="status-pill">
+      <div class="status-dot"></div>
+      <span id="autosave-status">Autosave: idle</span>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="toolbar-group">
+      <div class="toolbar-label">Format</div>
+      <button class="btn btn-toggle" data-cmd="bold" title="Make text bold - works in all email clients (Ctrl+B)">B</button>
+      <button class="btn btn-toggle" data-cmd="italic" title="Make text italic - works in all email clients (Ctrl+I)"><i>I</i></button>
+      <button class="btn btn-toggle" data-cmd="underline" title="Underline text - works in all email clients (Ctrl+U)"><u>U</u></button>
+      <button class="btn btn-toggle" data-cmd="strikeThrough" title="Strikethrough text - useful for edits and revisions"><s>S</s></button>
+      <button class="btn" data-cmd="insertUnorderedList" title="Create bulleted list - email-compatible (Ctrl+Shift+L)">• List</button>
+      <button class="btn" data-cmd="insertOrderedList" title="Create numbered list - email-compatible (Ctrl+Shift+O)">1. List</button>
+      <button class="btn" data-cmd="insertHorizontalRule" title="Insert horizontal divider line (Ctrl+Shift+H)">HR</button>
+    </div>
+
+    <div class="toolbar-group">
+      <div class="toolbar-label">Font size</div>
+      <button class="btn" id="font-decrease" title="Decrease font size for selected text (Ctrl+-)">A-</button>
+      <button class="btn" id="font-increase" title="Increase font size for selected text (Ctrl+=)">A+</button>
+      <select id="font-family-select" title="Change font family" style="background: #020617; color: var(--text-primary); border: 1px solid rgba(148,163,184,0.35); border-radius: 6px; padding: 4px 8px; font-size: 11px; cursor: pointer;">
+        <option value="">Font Family</option>
+        <option value="Arial, sans-serif">Arial</option>
+        <option value="'Times New Roman', serif">Times New Roman</option>
+        <option value="'Courier New', monospace">Courier New</option>
+        <option value="Georgia, serif">Georgia</option>
+        <option value="Verdana, sans-serif">Verdana</option>
+        <option value="'Trebuchet MS', sans-serif">Trebuchet MS</option>
+        <option value="'Comic Sans MS', cursive">Comic Sans MS</option>
+        <option value="Impact, sans-serif">Impact</option>
+        <option value="'Lucida Console', monospace">Lucida Console</option>
+      </select>
+    </div>
+
+    <div class="toolbar-group">
+      <div class="toolbar-label">Color</div>
+      <input type="color" id="text-color-picker" value="#000000" title="Change text color - select text first, works in emails" style="width:32px; height:24px; border:none; background:transparent; cursor:pointer;">
+      <input type="color" id="bg-color-picker" value="#ffff00" title="Highlight text background - select text first, works in emails" style="width:32px; height:24px; border:none; background:transparent; cursor:pointer;">
+      <button class="btn" id="eyedropper-text-btn" title="Pick text color with eyedropper (uses browser's built-in color picker with magnifier)">💧 Text</button>
+      <button class="btn" id="eyedropper-bg-btn" title="Pick background color with eyedropper (uses browser's built-in color picker with magnifier)">💧 BG</button>
+      <button class="btn" id="clear-format-btn" title="Remove all formatting from selected text (Ctrl+\)">Clear</button>
+    </div>
+
+    <div class="toolbar-group">
+      <div class="toolbar-label">Align</div>
+      <button class="btn" data-cmd="justifyLeft" title="Align text left - works in emails">←</button>
+      <button class="btn" data-cmd="justifyCenter" title="Center text - works in emails">↔</button>
+      <button class="btn" data-cmd="justifyRight" title="Align text right - works in emails">→</button>
+    </div>
+
+    <div class="toolbar-group">
+      <div class="toolbar-label">Indent</div>
+      <button class="btn" data-cmd="indent" title="Increase paragraph indent">→|</button>
+      <button class="btn" data-cmd="outdent" title="Decrease paragraph indent">|←</button>
+      <button class="btn" data-cmd="formatBlock" data-value="blockquote" title="Format as block quote - great for citations">❝❞</button>
+    </div>
+
+    <div class="toolbar-group">
+      <div class="toolbar-label">Insert</div>
+      <button class="btn" id="insert-link-btn" title="Insert hyperlink - works perfectly in emails and web pages (Ctrl+K)">🔗 Link</button>
+      <button class="btn" id="insert-image-btn" title="Insert image - resizable and draggable">🖼️ Image</button>
+      <button class="btn" id="insert-table-btn" title="Insert simple table">📊 Table</button>
+      <button class="btn" id="insert-datetime-btn" title="Insert current date and time (Ctrl+;)">📅 Date/Time</button>
+      <button class="btn" id="insert-hr-btn" title="Insert horizontal rule with style options">➖ HR</button>
+      <button class="btn" id="insert-pagebreak-btn" title="Insert page break for multi-page PDFs">📄 Page Break</button>
+      <input type="file" id="image-input" accept="image/*" style="display:none" />
+    </div>
+
+    <div class="toolbar-group">
+      <div class="toolbar-label">File</div>
+      <button class="btn" id="open-txt-btn" title="Open plain text file (Ctrl+O)">Open TXT</button>
+      <button class="btn" id="open-doc-btn" title="Open HTML file - preserves formatting, opens in MS Word">Open HTML</button>
+      <button class="btn" id="load-sent-btn" title="Load file sent via wrapper/SendTo - shows full path" style="display:none;">📥 Load Sent</button>
+      <button class="btn btn-danger" id="clear-text-btn" title="Clear all text and start a new document (Ctrl+Shift+D)">🗑️ Clear</button>
+      <button class="btn" id="save-txt-btn" title="Save as plain text - no formatting">Save TXT</button>
+      <button class="btn" id="save-doc-btn" title="Save as HTML - keeps all formatting, opens in MS Word, email-ready (Ctrl+Shift+S)">Save HTML</button>
+      <button class="btn btn-primary" id="save-pdf-btn" title="Export to PDF - print-ready, universally compatible (Ctrl+Alt+P)">PDF</button>
+      <input type="file" id="file-input" style="display:none" />
+    </div>
+
+    <div class="toolbar-group">
+      <div class="toolbar-label">Tools</div>
+      <button class="btn btn-toggle" id="toggle-mono" title="Switch to monospace font - great for code (Ctrl+Shift+M)">Monospace</button>
+      <button class="btn btn-toggle" id="toggle-linenum" title="Show/hide paragraph numbers - counts blocks, not visual lines (Ctrl+Shift+N)">Line #</button>
+      <button class="btn btn-toggle" id="toggle-cursor" title="Show/hide cursor position info (Ctrl+Shift+C)">Cursor</button>
+      <button class="btn btn-toggle" id="toggle-html" title="View HTML source code - useful for debugging">HTML</button>
+      <button class="btn btn-toggle" id="toggle-maximize" title="Maximize editor to fill browser window - distraction-free writing (F11)">⛶ Maximize</button>
+      <button class="btn" id="keyboard-help-btn" title="Show keyboard shortcuts (F1)">⌨️ Shortcuts</button>
+      <button class="btn" id="app-help-btn" title="Show features and instructions">❓ Help</button>
+    </div>
+  </div>
+
+  <div class="editor-container">
+    <div class="line-numbers" id="line-numbers"></div>
+    <div class="editor-wrapper">
+      <div id="editor" contenteditable="true">
+        <p><b>Welcome.</b> Start typing here, format as you like, then copy‑paste into email, Word, or your editor of choice.</p>
+        <p>• Use the toolbar above for bold, italic, underline, lists, and horizontal rules.</p>
+        <p>• Use the file buttons to save or reopen TXT/DOC, or export to PDF.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="panels">
+    <div class="panel" id="html-panel">
+      <div class="panel-header">HTML view</div>
+      <div class="panel-body" id="html-output"></div>
+    </div>
+  </div>
+
+  <div class="statusbar">
+    <div class="status-group">
+      <span id="stat-words">Words: 0</span>
+      <span id="stat-chars">Chars: 0</span>
+      <span id="stat-lines">Lines: 0</span>
+      <span id="stat-paragraphs">Paragraphs: 0</span>
+    </div>
+    <span class="status-divider">|</span>
+    <div class="status-group">
+      <span id="stat-cursor">Ln 1, Col 1, Pos 0</span>
+    </div>
+    <span class="status-divider">|</span>
+    <div class="status-group" id="font-size-indicator-group" style="display:none;">
+      <span id="stat-fontsize" class="status-pill-small active">Font: 14px</span>
+    </div>
+    <span class="status-divider" id="fontsize-divider" style="display:none;">|</span>
+    <div class="status-group">
+      <span id="mode-mono" class="status-pill-small">MONO</span>
+      <span id="mode-linenum" class="status-pill-small active">LN</span>
+      <span id="mode-html" class="status-pill-small">HTML</span>
+    </div>
+    <span class="status-divider">|</span>
+    <div class="status-group">
+      <span id="stat-autosave">Idle</span>
+    </div>
+    <span class="status-divider">|</span>
+    <div class="status-group">
+      <span id="stat-lastfile" title="Last opened file">--</span>
+    </div>
+    <span class="status-divider" id="link-divider" style="display:none;">|</span>
+    <div class="status-group" id="link-preview-group" style="display:none;">
+      <span id="stat-link" style="color: #60a5fa; font-size: 11px; cursor: pointer;">--</span>
+    </div>
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip">Select text first</div>
+
+<!-- App Help Dialog -->
+<div class="help-overlay" id="app-help-overlay">
+  <div class="help-dialog">
+    <h2>❓ Enhanced Writer - Features & Instructions</h2>
+    
+    <div class="help-section" style="background: rgba(59, 130, 246, 0.08); padding: 12px; border-radius: 8px; margin-bottom: 20px;">
+      <h3 style="margin-top: 0; color: #60a5fa;">✨ What is Enhanced Writer?</h3>
+      <div class="help-shortcut">
+        <span class="help-desc" style="line-height: 1.6;">
+          <b>Enhanced Writer</b> is a powerful, self-contained rich text editor designed for quick and professional document creation. 
+          Use it to create well-formatted reports, fully functional web pages in HTML format for uploading and viewing in any browser, 
+          simple notes to save as PDF, formatted emails, documentation, and many other uses.
+        </span>
+      </div>
+      <div class="help-shortcut" style="margin-top: 8px;">
+        <span class="help-desc" style="line-height: 1.6;">
+          <b>💡 Runs anywhere:</b> Works locally from your computer or from a hosted URL. No installation required - just open and start writing!
+        </span>
+      </div>
+      <div class="help-shortcut" style="margin-top: 8px;">
+        <span class="help-desc" style="line-height: 1.6;">
+          <b>🚀 SendTo Integration:</b> Use with the included wrapper scripts (<code>OpenWithEnhancedWriter.bat</code> and 
+          <code>OpenWithEnhancedWriter.ps1</code>) to open files directly from Windows Explorer's "Send To" menu.
+        </span>
+      </div>
+    </div>
+    
+    <div class="help-section">
+      <h3>📝 Rich Text Formatting</h3>
+      <div class="help-shortcut">
+        <span class="help-desc">• <b>Bold, Italic, Underline, Strikethrough</b> - Standard text formatting with toolbar buttons or keyboard shortcuts</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-desc">• <b>Text & Background Colors</b> - Click color squares to pick colors, use eyedropper tool</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-desc">• <b>Font Family & Size</b> - Choose from 8 popular fonts, adjust size with +/- buttons or Ctrl+=/Ctrl+-</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-desc">• <b>Clear Format</b> - Remove all formatting from selected text (Ctrl+\)</span>
+      </div>
+    </div>
+
+    <div class="help-section">
+      <h3>📋 Lists & Structure</h3>
+      <div class="help-shortcut">
+        <span class="help-desc">• <b>Bulleted Lists</b> - Create unordered lists (Ctrl+Shift+L)</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-desc">• <b>Numbered Lists</b> - Create ordered lists (Ctrl+Shift+O)</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-desc">• <b>Blockquotes</b> - Format text as quotes (❝❞ button toggles on/off)</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-desc">• <b>Indent/Outdent</b> - Adjust paragraph indentation</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-desc">• <b>Alignment</b> - Left, center, or right align text</span>
+      </div>
+    </div>
+
+    <div class="help-section">
+      <h3>🔗 Links & Images</h3>
+      <div class="help-shortcut">
+        <span class="help-desc">• <b>Insert Links</b> - Add hyperlinks to text or images (Ctrl+K)</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-desc">• <b>Edit Links</b> - Select linked text and press Ctrl+K to change URL</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-desc">• <b>Remove Links</b> - Select linked text and click "Remove Link" in dialog</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-desc">• <b>Insert Images</b> - Click Image button or drag & drop image files into editor</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-desc">• <b>Resize Images</b> - Click bottom-right corner of image and drag to resize</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-desc">• <b>Link Preview</b> - Hover over links to see URL in status bar</span>
+      </div>
+    </div>
+
+    <div class="help-section">
+      <h3>📊 Tables & Insert Features</h3>
+      <div class="help-shortcut">
+        <span class="help-desc">• <b>Tables</b> - Insert customizable tables, specify rows and columns</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-desc">• <b>Date/Time</b> - Insert current date and time stamp (Ctrl+;)</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-desc">• <b>Horizontal Rules</b> - Insert dividers with 5 different styles</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-desc">• <b>Page Breaks</b> - Add page breaks for multi-page PDFs</span>
+      </div>
+    </div>
+
+    <div class="help-section">
+      <h3>💾 File Operations</h3>
+      <div class="help-shortcut">
+        <span class="help-desc">• <b>Open TXT</b> - Load plain text files (Ctrl+O)</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-desc">• <b>Open HTML</b> - Load formatted HTML files (opens in MS Word too)</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-desc">• <b>Save TXT</b> - Export as plain text (no formatting)</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-desc">• <b>Save HTML</b> - Export with all formatting preserved (Ctrl+Shift+S)</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-desc">• <b>Export PDF</b> - Create professional PDF documents (Ctrl+Alt+P)</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-desc">• <b>Auto-Save</b> - Content automatically saved to browser every 1.5 seconds</span>
+      </div>
+    </div>
+
+    <div class="help-section">
+      <h3>🛠️ Tools & View Options</h3>
+      <div class="help-shortcut">
+        <span class="help-desc">• <b>Monospace</b> - Toggle fixed-width font for code (Ctrl+Shift+M)</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-desc">• <b>Line Numbers</b> - Show/hide paragraph numbers (Ctrl+Shift+N)</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-desc">• <b>Cursor Position</b> - Display current line/column in status bar (Ctrl+Shift+C)</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-desc">• <b>HTML View</b> - View and edit raw HTML source code</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-desc">• <b>Maximize</b> - Fullscreen distraction-free writing mode (F11)</span>
+      </div>
+    </div>
+
+    <div class="help-section">
+      <h3>💡 Tips & Tricks</h3>
+      <div class="help-shortcut">
+        <span class="help-desc">• Status bar shows: word count, character count, font size, and link URLs</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-desc">• Double-press Enter in blockquote to exit and continue normal text</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-desc">• All formatting works perfectly in emails and MS Word documents</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-desc">• Images are embedded as base64 - no external files needed</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-desc">• Press F1 anytime to see keyboard shortcuts</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-desc">• Click this Help button anytime to return to these instructions</span>
+      </div>
+    </div>
+
+    <div style="text-align: center; margin-top: 20px; padding-top: 15px; border-top: 1px solid rgba(148,163,184,0.2);">
+      <button class="btn" id="app-help-close" style="padding: 8px 20px;">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Keyboard Shortcuts Dialog -->
+<!-- Link Type Selection Dialog -->
+<div class="help-overlay" id="link-type-overlay">
+  <div class="help-dialog">
+    <h2>🔗 Insert Link</h2>
+    <p style="color: var(--text-soft); font-size: 13px; margin-bottom: 20px;">Choose the type of link you want to insert:</p>
+    
+    <div class="link-option" id="link-option-web">
+      <div class="link-option-icon">🌐</div>
+      <div class="link-option-content">
+        <div class="link-option-title">Web Link (Hyperlink)</div>
+        <div class="link-option-desc">Link to a website or web page (https://example.com)</div>
+      </div>
+    </div>
+    
+    <div class="link-option" id="link-option-mailto">
+      <div class="link-option-icon">📧</div>
+      <div class="link-option-content">
+        <div class="link-option-title">Email Link (Mailto)</div>
+        <div class="link-option-desc">Link to an email address (mailto:user@example.com)</div>
+      </div>
+    </div>
+    
+    <button class="help-close" id="link-type-cancel">Cancel</button>
+  </div>
+</div>
+
+<div class="help-overlay" id="help-overlay">
+  <div class="help-dialog">
+    <h2>⌨️ Keyboard Shortcuts</h2>
+    
+    <div class="help-section">
+      <h3>Formatting</h3>
+      <div class="help-shortcut">
+        <span class="help-key">Ctrl+B</span>
+        <span class="help-desc">Bold</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-key">Ctrl+I</span>
+        <span class="help-desc">Italic</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-key">Ctrl+U</span>
+        <span class="help-desc">Underline</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-key">Ctrl+\</span>
+        <span class="help-desc">Clear formatting</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-key">Ctrl+=</span>
+        <span class="help-desc">Increase font size</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-key">Ctrl+-</span>
+        <span class="help-desc">Decrease font size</span>
+      </div>
+    </div>
+
+    <div class="help-section">
+      <h3>Lists & Alignment</h3>
+      <div class="help-shortcut">
+        <span class="help-key">Ctrl+Shift+L</span>
+        <span class="help-desc">Bulleted list</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-key">Ctrl+Shift+O</span>
+        <span class="help-desc">Numbered list</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-key">Ctrl+Shift+H</span>
+        <span class="help-desc">Insert horizontal rule</span>
+      </div>
+    </div>
+
+    <div class="help-section">
+      <h3>Insert</h3>
+      <div class="help-shortcut">
+        <span class="help-key">Ctrl+K</span>
+        <span class="help-desc">Insert/edit link</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-key">Ctrl+;</span>
+        <span class="help-desc">Insert date/time</span>
+      </div>
+    </div>
+
+    <div class="help-section">
+      <h3>File Operations</h3>
+      <div class="help-shortcut">
+        <span class="help-key">Ctrl+O</span>
+        <span class="help-desc">Open TXT file</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-key">Ctrl+Shift+S</span>
+        <span class="help-desc">Save as HTML</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-key">Ctrl+Alt+P</span>
+        <span class="help-desc">Export to PDF</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-key">Ctrl+Shift+D</span>
+        <span class="help-desc">Clear all text</span>
+      </div>
+    </div>
+
+    <div class="help-section">
+      <h3>View Options</h3>
+      <div class="help-shortcut">
+        <span class="help-key">Ctrl+Shift+M</span>
+        <span class="help-desc">Toggle monospace font</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-key">Ctrl+Shift+N</span>
+        <span class="help-desc">Toggle line numbers</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-key">F11</span>
+        <span class="help-desc">Toggle maximize</span>
+      </div>
+      <div class="help-shortcut">
+        <span class="help-key">F1</span>
+        <span class="help-desc">Show this help</span>
+      </div>
+    </div>
+
+    <button class="help-close" id="help-close">Close (Esc)</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  const editor = document.getElementById('editor');
+  const lineNumbers = document.getElementById('line-numbers');
+  const htmlPanel = document.getElementById('html-panel');
+  const htmlOutput = document.getElementById('html-output');
+  const tooltip = document.getElementById('tooltip');
+
+  // Stats
+  const statWords = document.getElementById('stat-words');
+  const statChars = document.getElementById('stat-chars');
+  const statLines = document.getElementById('stat-lines');
+  const statParagraphs = document.getElementById('stat-paragraphs');
+  const statCursor = document.getElementById('stat-cursor');
+  const statLastFile = document.getElementById('stat-lastfile');
+  const statFontSize = document.getElementById('stat-fontsize');
+  const fontSizeIndicatorGroup = document.getElementById('font-size-indicator-group');
+  const fontsizeDivider = document.getElementById('fontsize-divider');
+  const statLink = document.getElementById('stat-link');
+  const linkPreviewGroup = document.getElementById('link-preview-group');
+  const linkDivider = document.getElementById('link-divider');
+
+  // Status indicators
+  const modeMonoEl = document.getElementById('mode-mono');
+  const modeLinenumEl = document.getElementById('mode-linenum');
+  const modeHtmlEl = document.getElementById('mode-html');
+  const autosaveStatus = document.getElementById('autosave-status');
+
+  // Buttons
+  const fontDecrease = document.getElementById('font-decrease');
+  const fontIncrease = document.getElementById('font-increase');
+  const fontFamilySelect = document.getElementById('font-family-select');
+  const textColorPicker = document.getElementById('text-color-picker');
+  const bgColorPicker = document.getElementById('bg-color-picker');
+  const clearFormatBtn = document.getElementById('clear-format-btn');
+  const eyedropperTextBtn = document.getElementById('eyedropper-text-btn');
+  const eyedropperBgBtn = document.getElementById('eyedropper-bg-btn');
+  const insertLinkBtn = document.getElementById('insert-link-btn');
+  const insertImageBtn = document.getElementById('insert-image-btn');
+  const insertTableBtn = document.getElementById('insert-table-btn');
+  const insertDateTimeBtn = document.getElementById('insert-datetime-btn');
+  const insertHrBtn = document.getElementById('insert-hr-btn');
+  const insertPageBreakBtn = document.getElementById('insert-pagebreak-btn');
+  const imageInput = document.getElementById('image-input');
+  const openTxtBtn = document.getElementById('open-txt-btn');
+  const openDocBtn = document.getElementById('open-doc-btn');
+  const loadSentBtn = document.getElementById('load-sent-btn');
+  const saveTxtBtn = document.getElementById('save-txt-btn');
+  const saveDocBtn = document.getElementById('save-doc-btn');
+  const savePdfBtn = document.getElementById('save-pdf-btn');
+  const toggleMono = document.getElementById('toggle-mono');
+  const toggleLinenum = document.getElementById('toggle-linenum');
+  const toggleCursor = document.getElementById('toggle-cursor');
+  const toggleHtml = document.getElementById('toggle-html');
+  const toggleMaximize = document.getElementById('toggle-maximize');
+  const menuToggle = document.getElementById('menu-toggle');
+  const clearTextBtn = document.getElementById('clear-text-btn');
+  const keyboardHelpBtn = document.getElementById('keyboard-help-btn');
+  const appHelpBtn = document.getElementById('app-help-btn');
+  const helpOverlay = document.getElementById('help-overlay');
+  const appHelpOverlay = document.getElementById('app-help-overlay');
+  const linkTypeOverlay = document.getElementById('link-type-overlay');
+  const linkOptionWeb = document.getElementById('link-option-web');
+  const linkOptionMailto = document.getElementById('link-option-mailto');
+  const linkTypeCancel = document.getElementById('link-type-cancel');
+  const helpClose = document.getElementById('help-close');
+  const appHelpClose = document.getElementById('app-help-close');
+  const fileInput = document.getElementById('file-input');
+  const toolbar = document.querySelector('.toolbar');
+
+  let currentFontSize = 14;
+  let eyedropperActive = false;
+  let autosaveTimer = null;
+
+  // Load saved content on startup
+  function loadFromLocalStorage() {
+    const saved = localStorage.getItem('enhanced-writer-content');
+    if (saved) {
+      editor.innerHTML = saved;
+      updateStats();
+      updateLineNumbers();
+    }
+  }
+
+  // Load content from URL parameters or sessionStorage (for SendTo functionality)
+  function loadFromURLParams() {
+    // Check if there's a flag file indicating we should load from temp files
+    const basePath = window.location.href.substring(0, window.location.href.lastIndexOf('/') + 1);
+    
+    // Skip fetch checks if running from file:// protocol (will fail due to CORS)
+    const isFileProtocol = window.location.protocol === 'file:';
+    
+    // Try to fetch the flag file (only if not file:// protocol)
+    if (!isFileProtocol) {
+      fetch(basePath + '_ew_temp_flag.txt')
+        .then(response => {
+          if (response.ok) {
+            loadFromTempFiles();
+            return true;
+          }
+          return false;
+        })
+        .catch(() => {
+          // Silently ignore fetch errors
+        });
+    }
+    
+    // Check URL params (fallback)
+    const params = new URLSearchParams(window.location.search);
+    const shouldLoadTemp = params.get('loadtemp');
+    
+    if (shouldLoadTemp === 'true') {
+      // Try to load from temp files using File API
+      loadFromTempFiles();
+      return true;
+    }
+    
+    // Check sessionStorage (backup method)
+    const sessionContent = sessionStorage.getItem('ew-loader-content');
+    const sessionType = sessionStorage.getItem('ew-loader-type');
+    
+    if (sessionContent) {
+      // Clear the session storage after reading
+      sessionStorage.removeItem('ew-loader-content');
+      sessionStorage.removeItem('ew-loader-type');
+      
+      if (sessionType === 'txt') {
+        editor.innerText = sessionContent;
+      } else {
+        editor.innerHTML = sessionContent;
+      }
+      updateStats();
+      updateLineNumbers();
+      updateHtmlView();
+      showTooltip('File loaded successfully');
+      return true;
+    }
+    
+    // Fallback to URL parameters
+    const content = params.get('content');
+    const type = params.get('type');
+    
+    if (content) {
+      const decodedContent = decodeURIComponent(content);
+      if (type === 'txt') {
+        editor.innerText = decodedContent;
+      } else {
+        editor.innerHTML = decodedContent;
+      }
+      updateStats();
+      updateLineNumbers();
+      updateHtmlView();
+      showTooltip('File loaded successfully');
+      return true;
+    }
+    return false;
+  }
+
+  // Load from temporary files created by the wrapper script
+  async function loadFromTempFiles() {
+    try {
+      // Get the base path from the current location
+      const basePath = window.location.href.substring(0, window.location.href.lastIndexOf('/') + 1);
+      
+      // Fetch the temp files
+      const contentResponse = await fetch(basePath + '_ew_temp_content.txt');
+      const typeResponse = await fetch(basePath + '_ew_temp_type.txt');
+      const pathResponse = await fetch(basePath + '_ew_temp_path.txt');
+      
+      if (contentResponse.ok && typeResponse.ok) {
+        const content = await contentResponse.text();
+        const type = await typeResponse.text();
+        
+        if (type === 'txt') {
+          editor.innerText = content;
+        } else {
+          editor.innerHTML = content;
+        }
+        
+        updateStats();
+        updateLineNumbers();
+        updateHtmlView();
+        
+        // If we have the full path, store and display it
+        if (pathResponse.ok) {
+          const fullPath = await pathResponse.text();
+          updateLastFileDisplay(fullPath.split('\\').pop().split('/').pop(), fullPath);
+          showTooltip(`Opened: ${fullPath}`);
+        } else {
+          const filename = localStorage.getItem('ew-last-filename') || 'document';
+          showTooltip(`Opened: ${filename}`);
+        }
+        
+        // Clean up temp files by making a request (browser can't delete files)
+        // The files will be overwritten on next use
+      } else {
+        showTooltip('Could not load file');
+      }
+    } catch (error) {
+      // Silently handle errors (likely CORS from file:// protocol)
+    }
+  }
+
+  // Autosave
+  function scheduleAutosave() {
+    clearTimeout(autosaveTimer);
+    autosaveStatus.textContent = 'Autosave: pending...';
+    autosaveTimer = setTimeout(() => {
+      localStorage.setItem('enhanced-writer-content', editor.innerHTML);
+      autosaveStatus.textContent = 'Autosave: saved';
+      setTimeout(() => {
+        autosaveStatus.textContent = 'Autosave: idle';
+      }, 2000);
+    }, 1500);
+  }
+
+  // Update statistics
+  function updateStats() {
+    const text = editor.innerText || '';
+    const words = text.trim().split(/\s+/).filter(w => w.length > 0).length;
+    const chars = text.length;
+    const lines = text.split('\n').length;
+    const paragraphs = editor.querySelectorAll('p').length;
+
+    statWords.textContent = `Words: ${words}`;
+    statChars.textContent = `Chars: ${chars}`;
+    statLines.textContent = `Lines: ${lines}`;
+    statParagraphs.textContent = `Paragraphs: ${paragraphs}`;
+  }
+
+  // Update cursor position
+  function updateCursorPosition() {
+    const sel = window.getSelection();
+    if (!sel.rangeCount) return;
+    
+    const range = sel.getRangeAt(0);
+    const preCaretRange = range.cloneRange();
+    preCaretRange.selectNodeContents(editor);
+    preCaretRange.setEnd(range.endContainer, range.endOffset);
+    
+    const textBeforeCaret = preCaretRange.toString();
+    const lines = textBeforeCaret.split('\n');
+    const lineNumber = lines.length;
+    const colNumber = lines[lines.length - 1].length + 1;
+    const position = textBeforeCaret.length;
+
+    statCursor.textContent = `Ln ${lineNumber}, Col ${colNumber}, Pos ${position}`;
+    
+    // Check if cursor/selection is in a link
+    let currentElement = range.commonAncestorContainer;
+    if (currentElement.nodeType === 3) { // Text node
+      currentElement = currentElement.parentElement;
+    }
+    
+    let linkElement = null;
+    let node = currentElement;
+    while (node && node !== editor) {
+      if (node.tagName === 'A') {
+        linkElement = node;
+        break;
+      }
+      node = node.parentElement;
+    }
+    
+    if (linkElement) {
+      statLink.textContent = linkElement.href;
+      linkPreviewGroup.style.display = 'flex';
+      linkDivider.style.display = 'inline';
+      statLink.style.cursor = 'pointer';
+      statLink.title = 'Click to copy URL';
+      statLink.onclick = () => {
+        navigator.clipboard.writeText(linkElement.href).then(() => {
+          showTooltip('URL copied to clipboard!');
+        });
+      };
+    } else {
+      linkPreviewGroup.style.display = 'none';
+      linkDivider.style.display = 'none';
+    }
+    
+    // Update font size indicator if text is selected
+    if (!sel.isCollapsed) {
+      const fontSize = Math.round(parseFloat(window.getComputedStyle(currentElement).fontSize));
+      statFontSize.textContent = `Font: ${fontSize}px`;
+      fontSizeIndicatorGroup.style.display = 'flex';
+      fontsizeDivider.style.display = 'inline';
+    } else {
+      fontSizeIndicatorGroup.style.display = 'none';
+      fontsizeDivider.style.display = 'none';
+    }
+  }
+
+  // Update line numbers - aligned to actual content positions
+  function updateLineNumbers() {
+    // Get all block-level elements in the editor
+    const blocks = editor.querySelectorAll('p, div, li, hr, blockquote, h1, h2, h3, h4, h5, h6');
+    
+    let html = '';
+    const editorTop = editor.offsetTop;
+    
+    if (blocks.length === 0) {
+      // Empty editor - show one line number at the top
+      html = '<div style="top: 8px;">1</div>';
+    } else {
+      // Create line numbers positioned to match each block
+      blocks.forEach((block, index) => {
+        const rect = block.getBoundingClientRect();
+        const editorRect = editor.getBoundingClientRect();
+        const relativeTop = rect.top - editorRect.top + editor.scrollTop;
+        html += `<div style="top: ${relativeTop}px;">${index + 1}</div>`;
+      });
+    }
+    
+    lineNumbers.innerHTML = html;
+  }
+
+  // Update HTML view
+  function updateHtmlView() {
+    htmlOutput.textContent = editor.innerHTML;
+  }
+
+  // Format commands
+  document.querySelectorAll('.btn[data-cmd]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const cmd = btn.getAttribute('data-cmd');
+      const value = btn.getAttribute('data-value');
+      
+      // Special handling for blockquote toggle
+      if (cmd === 'formatBlock' && value === 'blockquote') {
+        const selection = window.getSelection();
+        if (selection.rangeCount > 0) {
+          let node = selection.anchorNode;
+          if (node.nodeType === 3) node = node.parentElement;
+          
+          // Check if we're inside a blockquote
+          let blockquote = null;
+          let current = node;
+          while (current && current !== editor) {
+            if (current.tagName === 'BLOCKQUOTE') {
+              blockquote = current;
+              break;
+            }
+            current = current.parentElement;
+          }
+          
+          if (blockquote) {
+            // Remove blockquote: replace it with a div containing its content
+            const div = document.createElement('div');
+            div.innerHTML = blockquote.innerHTML;
+            blockquote.parentNode.replaceChild(div, blockquote);
+            showTooltip('Blockquote removed');
+          } else {
+            // Apply blockquote
+            document.execCommand(cmd, false, value);
+            showTooltip('Blockquote applied');
+          }
+        }
+      } else {
+        // Regular command
+        if (value) {
+          document.execCommand(cmd, false, value);
+        } else {
+          document.execCommand(cmd, false, null);
+        }
+      }
+      editor.focus();
+      updateActiveStates();
+    });
+  });
+
+  // Color pickers
+  textColorPicker.addEventListener('input', () => {
+    const selection = window.getSelection();
+    if (!selection.rangeCount || selection.isCollapsed) {
+      showTooltip('Select text first to change color');
+      return;
+    }
+    
+    // Save the range before applying color
+    const range = selection.getRangeAt(0).cloneRange();
+    
+    document.execCommand('foreColor', false, textColorPicker.value);
+    
+    // Restore selection and refocus after a brief delay
+    setTimeout(() => {
+      selection.removeAllRanges();
+      selection.addRange(range);
+      editor.focus();
+    }, 50);
+    
+    scheduleAutosave();
+  });
+
+  bgColorPicker.addEventListener('input', () => {
+    const selection = window.getSelection();
+    if (!selection.rangeCount || selection.isCollapsed) {
+      showTooltip('Select text first to highlight');
+      return;
+    }
+    
+    // Save the range before applying color
+    const range = selection.getRangeAt(0).cloneRange();
+    
+    // Use backColor for better compatibility
+    document.execCommand('backColor', false, bgColorPicker.value);
+    
+    // Restore selection and refocus after a brief delay
+    setTimeout(() => {
+      selection.removeAllRanges();
+      selection.addRange(range);
+      editor.focus();
+    }, 50);
+    
+    scheduleAutosave();
+  });
+
+  // Eyedropper buttons - open color picker with built-in eyedropper
+  eyedropperTextBtn.addEventListener('click', () => {
+    textColorPicker.click();
+  });
+
+  eyedropperBgBtn.addEventListener('click', () => {
+    bgColorPicker.click();
+  });
+
+  // Insert link
+  // Function to detect if text looks like an email address
+  function isValidEmail(text) {
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailPattern.test(text.trim());
+  }
+
+  // Function to handle link insertion based on type
+  function insertLink(linkType) {
+    const selection = window.getSelection();
+    
+    // Get selected text to check if it's an email
+    let selectedText = '';
+    if (selection.rangeCount > 0 && !selection.isCollapsed) {
+      selectedText = selection.toString().trim();
+    }
+    
+    // Check if an image is selected
+    const selectedImage = editor.querySelector('img.selected');
+    
+    if (selectedImage) {
+      // Handle image link
+      const currentUrl = selectedImage.parentElement?.tagName === 'A' ? selectedImage.parentElement.href : '';
+      const defaultUrl = linkType === 'mailto' ? 'user@example.com' : 'https://';
+      const promptText = linkType === 'mailto' 
+        ? 'Enter email address for the image (leave empty to remove link):'
+        : 'Enter URL for the image (leave empty to remove link):';
+      
+      const url = prompt(promptText, currentUrl || defaultUrl);
+      
+      if (url === null) return; // User cancelled
+      
+      // Treat empty string, just "https://", or just "http://" as removal
+      const trimmedUrl = url.trim();
+      if (trimmedUrl === '' || trimmedUrl === 'https://' || trimmedUrl === 'http://' || trimmedUrl === 'user@example.com') {
+        // Remove link from image
+        if (selectedImage.parentElement?.tagName === 'A') {
+          const link = selectedImage.parentElement;
+          link.parentNode.insertBefore(selectedImage, link);
+          link.parentNode.removeChild(link);
+          showTooltip('Link removed from image');
+          scheduleAutosave();
+        }
+      } else {
+        const finalUrl = linkType === 'mailto' && !trimmedUrl.startsWith('mailto:') 
+          ? 'mailto:' + trimmedUrl 
+          : trimmedUrl;
+        
+        if (selectedImage.parentElement?.tagName === 'A') {
+          // Update existing link
+          selectedImage.parentElement.href = finalUrl;
+          showTooltip('Link updated');
+        } else {
+          // Wrap image in new link
+          const link = document.createElement('a');
+          link.href = finalUrl;
+          if (linkType !== 'mailto') link.target = '_blank';
+          selectedImage.parentNode.insertBefore(link, selectedImage);
+          link.appendChild(selectedImage);
+          showTooltip('Link added to image');
+        }
+        scheduleAutosave();
+      }
+    } else if (selection.rangeCount > 0 && !selection.isCollapsed) {
+      // Handle text link
+      const range = selection.getRangeAt(0);
+      
+      // Check if selection is in or contains a link
+      let existingLink = null;
+      let node = range.commonAncestorContainer;
+      if (node.nodeType === 3) { // Text node
+        node = node.parentElement;
+      }
+      
+      // Walk up the DOM to find a link
+      while (node && node !== editor) {
+        if (node.tagName === 'A') {
+          existingLink = node;
+          break;
+        }
+        node = node.parentElement;
+      }
+      
+      // If no link found by walking up, check if selection contains a link
+      if (!existingLink) {
+        const container = range.commonAncestorContainer;
+        if (container.nodeType === 1) { // Element node
+          const links = container.querySelectorAll('a');
+          if (links.length > 0) {
+            existingLink = links[0];
+          }
+        }
+      }
+      
+      const defaultUrl = linkType === 'mailto' ? 'user@example.com' : 'https://';
+      // If selected text looks like an email and we're doing mailto, use it as default
+      const suggestedValue = (linkType === 'mailto' && selectedText && isValidEmail(selectedText)) 
+        ? selectedText 
+        : (existingLink ? existingLink.href.replace('mailto:', '') : defaultUrl);
+      
+      const promptText = linkType === 'mailto'
+        ? (existingLink ? 'Enter email address (clear to remove link):' : 'Enter email address:')
+        : (existingLink ? 'Enter URL (clear to remove link):' : 'Enter URL:');
+      
+      const url = prompt(promptText, suggestedValue);
+      
+      if (url === null) return; // User cancelled
+      
+      // Treat empty string, just "https://", or just "http://" as removal
+      const trimmedUrl = url.trim();
+      if ((trimmedUrl === '' || trimmedUrl === 'https://' || trimmedUrl === 'http://' || trimmedUrl === 'user@example.com') && existingLink) {
+        // Remove the link
+        const linkText = existingLink.textContent;
+        const textNode = document.createTextNode(linkText);
+        existingLink.parentNode.replaceChild(textNode, existingLink);
+        showTooltip('Link removed');
+        scheduleAutosave();
+        
+        // Update status
+        setTimeout(() => {
+          editor.focus();
+          updateCursorPosition();
+        }, 10);
+      } else if (trimmedUrl && trimmedUrl !== 'https://' && trimmedUrl !== 'http://' && trimmedUrl !== 'user@example.com') {
+        const finalUrl = linkType === 'mailto' && !trimmedUrl.startsWith('mailto:') 
+          ? 'mailto:' + trimmedUrl 
+          : trimmedUrl;
+        
+        if (existingLink) {
+          // Update existing link
+          existingLink.href = finalUrl;
+          if (linkType !== 'mailto') {
+            existingLink.target = '_blank';
+          } else {
+            existingLink.removeAttribute('target');
+          }
+          showTooltip('Link updated');
+        } else {
+          // Create new link
+          document.execCommand('createLink', false, finalUrl);
+          // Set target to open in new tab for web links
+          if (linkType !== 'mailto') {
+            const links = editor.querySelectorAll('a[href="' + finalUrl + '"]');
+            links.forEach(link => link.target = '_blank');
+          }
+          showTooltip('Link inserted');
+        }
+        
+        // Restore selection and update status
+        setTimeout(() => {
+          selection.removeAllRanges();
+          selection.addRange(range);
+          editor.focus();
+          updateCursorPosition();
+        }, 10);
+        
+        scheduleAutosave();
+      }
+    } else {
+      showTooltip('Select text or image first to add a link');
+    }
+  }
+
+  // Show link type selection dialog
+  let savedRange = null;
+  let savedImage = null;
+  
+  insertLinkBtn.addEventListener('click', () => {
+    const selection = window.getSelection();
+    const selectedImage = editor.querySelector('img.selected');
+    
+    // Check if text or image is selected
+    if (selectedImage || (selection.rangeCount > 0 && !selection.isCollapsed)) {
+      // Save the current selection/range before showing dialog
+      savedImage = selectedImage;
+      if (selection.rangeCount > 0) {
+        savedRange = selection.getRangeAt(0).cloneRange();
+      }
+      linkTypeOverlay.classList.add('visible');
+    } else {
+      showTooltip('Select text or image first to add a link');
+    }
+  });
+
+  // Handle web link option
+  linkOptionWeb.addEventListener('click', () => {
+    linkTypeOverlay.classList.remove('visible');
+    // Restore selection before inserting link
+    if (savedRange && !savedImage) {
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(savedRange);
+    }
+    insertLink('web');
+    savedRange = null;
+    savedImage = null;
+  });
+
+  // Handle mailto link option
+  linkOptionMailto.addEventListener('click', () => {
+    linkTypeOverlay.classList.remove('visible');
+    // Restore selection before inserting link
+    if (savedRange && !savedImage) {
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(savedRange);
+    }
+    insertLink('mailto');
+    savedRange = null;
+    savedImage = null;
+  });
+
+  // Handle cancel button
+  linkTypeCancel.addEventListener('click', () => {
+    linkTypeOverlay.classList.remove('visible');
+    savedRange = null;
+    savedImage = null;
+  });
+
+  // Close link type dialog on overlay click
+  linkTypeOverlay.addEventListener('click', (e) => {
+    if (e.target === linkTypeOverlay) {
+      linkTypeOverlay.classList.remove('visible');
+      savedRange = null;
+      savedImage = null;
+    }
+  });
+
+  // Insert table
+  insertTableBtn.addEventListener('click', () => {
+    const rows = prompt('Number of rows:', '3');
+    const cols = prompt('Number of columns:', '3');
+    
+    if (!rows || !cols || isNaN(rows) || isNaN(cols)) return;
+    
+    const numRows = parseInt(rows);
+    const numCols = parseInt(cols);
+    
+    if (numRows < 1 || numRows > 20 || numCols < 1 || numCols > 10) {
+      showTooltip('Please enter valid numbers (rows: 1-20, cols: 1-10)');
+      return;
+    }
+    
+    let tableHTML = '<table border="1" style="border-collapse: collapse; width: 100%; margin: 10px 0;">';
+    
+    for (let i = 0; i < numRows; i++) {
+      tableHTML += '<tr>';
+      for (let j = 0; j < numCols; j++) {
+        const cellType = i === 0 ? 'th' : 'td';
+        tableHTML += `<${cellType} style="border: 1px solid #94a3b8; padding: 8px; ${i === 0 ? 'background: rgba(148,163,184,0.2); font-weight: bold;' : ''}">${i === 0 ? 'Header ' + (j + 1) : ''}</${cellType}>`;
+      }
+      tableHTML += '</tr>';
+    }
+    
+    tableHTML += '</table><p><br></p>';
+    
+    document.execCommand('insertHTML', false, tableHTML);
+    showTooltip(`Table inserted: ${numRows}×${numCols}`);
+    scheduleAutosave();
+  });
+
+  // Insert date/time
+  insertDateTimeBtn.addEventListener('click', () => {
+    const now = new Date();
+    const dateStr = now.toLocaleDateString() + ' ' + now.toLocaleTimeString();
+    document.execCommand('insertText', false, dateStr);
+    showTooltip('Date/time inserted');
+    scheduleAutosave();
+  });
+
+  // Insert HR with style options
+  insertHrBtn.addEventListener('click', () => {
+    const style = prompt(
+      'Choose HR style:\n1 = Solid line\n2 = Dashed line\n3 = Dotted line\n4 = Double line\n5 = Thick line',
+      '1'
+    );
+    
+    if (!style) return;
+    
+    let hrHTML = '';
+    switch(style) {
+      case '1':
+        hrHTML = '<hr style="border: none; border-top: 1px solid rgba(148,163,184,0.4); margin: 15px 0;" />';
+        break;
+      case '2':
+        hrHTML = '<hr style="border: none; border-top: 2px dashed rgba(148,163,184,0.4); margin: 15px 0;" />';
+        break;
+      case '3':
+        hrHTML = '<hr style="border: none; border-top: 2px dotted rgba(148,163,184,0.4); margin: 15px 0;" />';
+        break;
+      case '4':
+        hrHTML = '<hr style="border: none; border-top: 3px double rgba(148,163,184,0.4); margin: 15px 0;" />';
+        break;
+      case '5':
+        hrHTML = '<hr style="border: none; border-top: 4px solid rgba(148,163,184,0.4); margin: 15px 0;" />';
+        break;
+      default:
+        hrHTML = '<hr style="border: none; border-top: 1px solid rgba(148,163,184,0.4); margin: 15px 0;" />';
+    }
+    
+    document.execCommand('insertHTML', false, hrHTML + '<p><br></p>');
+    showTooltip('Horizontal rule inserted');
+    scheduleAutosave();
+  });
+
+  // Insert page break
+  insertPageBreakBtn.addEventListener('click', () => {
+    const pageBreakHTML = '<div class="page-break"></div><p><br></p>';
+    document.execCommand('insertHTML', false, pageBreakHTML);
+    showTooltip('Page break inserted');
+    scheduleAutosave();
+  });
+
+  // Keyboard shortcuts help
+  keyboardHelpBtn.addEventListener('click', () => {
+    helpOverlay.classList.add('visible');
+  });
+
+  helpClose.addEventListener('click', () => {
+    helpOverlay.classList.remove('visible');
+  });
+
+  helpOverlay.addEventListener('click', (e) => {
+    if (e.target === helpOverlay) {
+      helpOverlay.classList.remove('visible');
+    }
+  });
+
+  // App help
+  appHelpBtn.addEventListener('click', () => {
+    appHelpOverlay.classList.add('visible');
+  });
+
+  appHelpClose.addEventListener('click', () => {
+    appHelpOverlay.classList.remove('visible');
+  });
+
+  appHelpOverlay.addEventListener('click', (e) => {
+    if (e.target === appHelpOverlay) {
+      appHelpOverlay.classList.remove('visible');
+    }
+  });
+
+  // Insert image
+  insertImageBtn.addEventListener('click', () => {
+    imageInput.click();
+  });
+
+  // Function to handle image insertion from file
+  function insertImageFromFile(file) {
+    if (!file || !file.type.startsWith('image/')) {
+      showTooltip('Please drop an image file');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = document.createElement('img');
+      img.src = event.target.result;
+      img.style.width = '600px';
+      img.style.height = 'auto';
+      img.draggable = true;
+      img.contentEditable = false;
+      
+      // Add click handler to select image
+      img.addEventListener('click', (e) => {
+        e.stopPropagation();
+        // Remove selected class from all images
+        editor.querySelectorAll('img').forEach(i => i.classList.remove('selected'));
+        // Add selected class to clicked image
+        img.classList.add('selected');
+      });
+
+      // Insert at cursor position
+      const selection = window.getSelection();
+      if (selection.rangeCount > 0) {
+        const range = selection.getRangeAt(0);
+        range.deleteContents();
+        range.insertNode(img);
+        
+        // Add a space after the image
+        const space = document.createTextNode('\u00A0');
+        range.insertNode(space);
+        
+        // Move cursor after the image
+        range.setStartAfter(space);
+        range.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      } else {
+        editor.appendChild(img);
+      }
+      
+      updateStats();
+      updateLineNumbers();
+      updateHtmlView();
+      scheduleAutosave();
+      showTooltip(`Image inserted: ${file.name}`);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  imageInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      insertImageFromFile(file);
+    }
+    imageInput.value = ''; // Reset input
+  });
+
+  // Enable drag and drop for images
+  editor.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = 'copy';
+  });
+
+  editor.addEventListener('drop', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+      // Insert all dropped images
+      Array.from(files).forEach(file => {
+        if (file.type.startsWith('image/')) {
+          insertImageFromFile(file);
+        }
+      });
+    }
+  });
+
+  // Make images resizable with corner handles
+  editor.addEventListener('mousedown', (e) => {
+    if (e.target.tagName === 'IMG') {
+      const img = e.target;
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const startWidth = img.offsetWidth;
+      const startHeight = img.offsetHeight;
+      const aspectRatio = startWidth / startHeight;
+      
+      // Check if clicking near bottom-right corner (resize handle area)
+      const rect = img.getBoundingClientRect();
+      const offsetX = e.clientX - rect.left;
+      const offsetY = e.clientY - rect.top;
+      const isResizeHandle = offsetX > rect.width - 20 && offsetY > rect.height - 20;
+      
+      if (isResizeHandle) {
+        e.preventDefault();
+        
+        function resize(e) {
+          const deltaX = e.clientX - startX;
+          const newWidth = startWidth + deltaX;
+          img.style.width = Math.max(50, newWidth) + 'px';
+          img.style.maxWidth = 'none';
+          img.style.height = 'auto';
+        }
+        
+        function stopResize() {
+          document.removeEventListener('mousemove', resize);
+          document.removeEventListener('mouseup', stopResize);
+          scheduleAutosave();
+        }
+        
+        document.addEventListener('mousemove', resize);
+        document.addEventListener('mouseup', stopResize);
+      }
+    }
+  });
+
+  // Deselect images when clicking elsewhere
+  editor.addEventListener('click', (e) => {
+    if (e.target.tagName !== 'IMG') {
+      editor.querySelectorAll('img').forEach(img => img.classList.remove('selected'));
+    }
+  });
+
+  // Clear formatting
+  clearFormatBtn.addEventListener('click', () => {
+    const selection = window.getSelection();
+    if (!selection.rangeCount || selection.isCollapsed) {
+      showTooltip('Select text first to clear formatting');
+      return;
+    }
+    
+    // Remove formatting
+    document.execCommand('removeFormat', false, null);
+    
+    // Also remove inline styles (colors, backgrounds, etc.)
+    const range = selection.getRangeAt(0);
+    const container = range.commonAncestorContainer;
+    
+    // If it's a text node, get parent
+    const element = container.nodeType === 3 ? container.parentElement : container;
+    
+    // Remove style attributes from selected content
+    if (element && element !== editor) {
+      const styledElements = element.querySelectorAll('[style]');
+      styledElements.forEach(el => el.removeAttribute('style'));
+      if (element.hasAttribute('style')) {
+        element.removeAttribute('style');
+      }
+    }
+    
+    editor.focus();
+    showTooltip('Formatting cleared');
+    scheduleAutosave();
+  });
+
+  // Update active button states
+  function updateActiveStates() {
+    document.querySelectorAll('.btn-toggle[data-cmd]').forEach(btn => {
+      const cmd = btn.getAttribute('data-cmd');
+      if (document.queryCommandState(cmd)) {
+        btn.classList.add('active');
+      } else {
+        btn.classList.remove('active');
+      }
+    });
+  }
+
+  // Font family selector
+  fontFamilySelect.addEventListener('change', () => {
+    const selection = window.getSelection();
+    if (!selection.rangeCount || selection.isCollapsed) {
+      showTooltip('Select text first to change font');
+      fontFamilySelect.value = '';
+      return;
+    }
+    
+    const fontFamily = fontFamilySelect.value;
+    if (fontFamily) {
+      document.execCommand('fontName', false, fontFamily);
+      showTooltip('Font changed');
+      scheduleAutosave();
+    }
+    
+    // Reset dropdown
+    fontFamilySelect.value = '';
+    editor.focus();
+  });
+
+  // Font size controls - works on selected text
+  fontIncrease.addEventListener('click', () => {
+    const selection = window.getSelection();
+    if (!selection.rangeCount || selection.isCollapsed) {
+      // No selection - show tooltip
+      showTooltip('Select text first to change font size');
+      return;
+    }
+    
+    // Save selection range
+    const range = selection.getRangeAt(0);
+    const selectedText = range.toString();
+    
+    // Get current font size and styles - check the actual selected element
+    let currentElement = range.commonAncestorContainer;
+    if (currentElement.nodeType === 3) { // Text node
+      currentElement = currentElement.parentElement;
+    }
+    const computedStyle = window.getComputedStyle(currentElement);
+    const currentSize = parseInt(computedStyle.fontSize);
+    const newSize = Math.min(72, currentSize + 2); // Max 72px
+    
+    // Capture existing styles to preserve them
+    const existingStyles = {
+      color: computedStyle.color,
+      backgroundColor: computedStyle.backgroundColor,
+      fontWeight: computedStyle.fontWeight,
+      fontStyle: computedStyle.fontStyle,
+      textDecoration: computedStyle.textDecoration,
+      fontFamily: computedStyle.fontFamily
+    };
+    
+    // Apply font size using execCommand for better compatibility
+    document.execCommand('fontSize', false, '7');
+    
+    // Find and update the font tags that were just created
+    const fontTags = editor.querySelectorAll('font[size="7"]');
+    fontTags.forEach(tag => {
+      const span = document.createElement('span');
+      span.style.fontSize = newSize + 'px';
+      
+      // Preserve existing styles (only apply if not default)
+      if (existingStyles.color !== 'rgb(26, 26, 26)' && existingStyles.color !== 'rgb(0, 0, 0)') {
+        span.style.color = existingStyles.color;
+      }
+      if (existingStyles.backgroundColor !== 'rgba(0, 0, 0, 0)' && existingStyles.backgroundColor !== 'transparent') {
+        span.style.backgroundColor = existingStyles.backgroundColor;
+      }
+      if (existingStyles.fontWeight === 'bold' || parseInt(existingStyles.fontWeight) >= 600) {
+        span.style.fontWeight = existingStyles.fontWeight;
+      }
+      if (existingStyles.fontStyle === 'italic') {
+        span.style.fontStyle = existingStyles.fontStyle;
+      }
+      if (existingStyles.textDecoration !== 'none') {
+        span.style.textDecoration = existingStyles.textDecoration;
+      }
+      
+      span.innerHTML = tag.innerHTML;
+      tag.parentNode.replaceChild(span, tag);
+    });
+    
+    // Restore selection
+    const newRange = document.createRange();
+    const textNode = findTextNode(editor, selectedText);
+    if (textNode) {
+      newRange.selectNodeContents(textNode.parentElement);
+      selection.removeAllRanges();
+      selection.addRange(newRange);
+    }
+    
+    // Update status bar to show new font size
+    updateCursorPosition();
+    scheduleAutosave();
+  });
+
+  fontDecrease.addEventListener('click', () => {
+    const selection = window.getSelection();
+    if (!selection.rangeCount || selection.isCollapsed) {
+      // No selection - show tooltip
+      showTooltip('Select text first to change font size');
+      return;
+    }
+    
+    // Save selection range
+    const range = selection.getRangeAt(0);
+    const selectedText = range.toString();
+    
+    // Get current font size and styles - check the actual selected element
+    let currentElement = range.commonAncestorContainer;
+    if (currentElement.nodeType === 3) { // Text node
+      currentElement = currentElement.parentElement;
+    }
+    const computedStyle = window.getComputedStyle(currentElement);
+    const currentSize = parseInt(computedStyle.fontSize);
+    const newSize = Math.max(8, currentSize - 2); // Min 8px
+    
+    // Capture existing styles to preserve them
+    const existingStyles = {
+      color: computedStyle.color,
+      backgroundColor: computedStyle.backgroundColor,
+      fontWeight: computedStyle.fontWeight,
+      fontStyle: computedStyle.fontStyle,
+      textDecoration: computedStyle.textDecoration,
+      fontFamily: computedStyle.fontFamily
+    };
+    
+    // Apply font size using execCommand for better compatibility
+    document.execCommand('fontSize', false, '7');
+    
+    // Find and update the font tags that were just created
+    const fontTags = editor.querySelectorAll('font[size="7"]');
+    fontTags.forEach(tag => {
+      const span = document.createElement('span');
+      span.style.fontSize = newSize + 'px';
+      
+      // Preserve existing styles (only apply if not default)
+      if (existingStyles.color !== 'rgb(26, 26, 26)' && existingStyles.color !== 'rgb(0, 0, 0)') {
+        span.style.color = existingStyles.color;
+      }
+      if (existingStyles.backgroundColor !== 'rgba(0, 0, 0, 0)' && existingStyles.backgroundColor !== 'transparent') {
+        span.style.backgroundColor = existingStyles.backgroundColor;
+      }
+      if (existingStyles.fontWeight === 'bold' || parseInt(existingStyles.fontWeight) >= 600) {
+        span.style.fontWeight = existingStyles.fontWeight;
+      }
+      if (existingStyles.fontStyle === 'italic') {
+        span.style.fontStyle = existingStyles.fontStyle;
+      }
+      if (existingStyles.textDecoration !== 'none') {
+        span.style.textDecoration = existingStyles.textDecoration;
+      }
+      
+      span.innerHTML = tag.innerHTML;
+      tag.parentNode.replaceChild(span, tag);
+    });
+    
+    // Restore selection
+    const newRange = document.createRange();
+    const textNode = findTextNode(editor, selectedText);
+    if (textNode) {
+      newRange.selectNodeContents(textNode.parentElement);
+      selection.removeAllRanges();
+      selection.addRange(newRange);
+    }
+    
+    // Update status bar to show new font size
+    updateCursorPosition();
+    scheduleAutosave();
+  });
+
+  // Helper function to find text node
+  function findTextNode(element, text) {
+    const walker = document.createTreeWalker(
+      element,
+      NodeFilter.SHOW_TEXT,
+      null,
+      false
+    );
+    
+    let node;
+    while (node = walker.nextNode()) {
+      if (node.textContent.includes(text)) {
+        return node;
+      }
+    }
+    return null;
+  }
+
+  // Reinitialize image handlers for loaded images
+  function reinitializeImages() {
+    editor.querySelectorAll('img').forEach(img => {
+      img.draggable = true;
+      img.contentEditable = false;
+      
+      // Add click handler to select image
+      img.addEventListener('click', (e) => {
+        e.stopPropagation();
+        // Remove selected class from all images
+        editor.querySelectorAll('img').forEach(i => i.classList.remove('selected'));
+        // Add selected class to clicked image
+        img.classList.add('selected');
+      });
+    });
+  }
+
+  // Show tooltip helper
+  function showTooltip(text) {
+    tooltip.textContent = text;
+    tooltip.classList.add('visible');
+    setTimeout(() => {
+      tooltip.classList.remove('visible');
+    }, 2000);
+  }
+
+  // Update last file display
+  function updateLastFileDisplay(filename, fullPath = null) {
+    localStorage.setItem('ew-last-filename', filename);
+    statLastFile.textContent = filename;
+    
+    if (fullPath) {
+      localStorage.setItem('ew-last-filepath', fullPath);
+      statLastFile.title = `Last opened: ${fullPath}\nClick to copy path`;
+    } else {
+      localStorage.removeItem('ew-last-filepath');
+      statLastFile.title = `Last opened: ${filename}`;
+    }
+  }
+
+  // File operations
+  function downloadFile(content, filename, mimeType) {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  saveTxtBtn.addEventListener('click', () => {
+    const text = editor.innerText;
+    downloadFile(text, 'document.txt', 'text/plain');
+  });
+
+  saveDocBtn.addEventListener('click', () => {
+    const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Document</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 20px;
+      line-height: 1.6;
+      color: #333;
+      background: #fff;
+    }
+    
+    p {
+      margin: 0 0 0.8em;
+    }
+    
+    ul, ol {
+      margin: 0.4em 0 0.8em 1.4em;
+    }
+    
+    hr {
+      border: none;
+      border-top: 1px solid #ccc;
+      margin: 16px 0;
+    }
+    
+    blockquote {
+      margin: 15px 0;
+      padding: 12px 15px 12px 20px;
+      border-left: 4px solid #3b82f6;
+      background: rgba(59, 130, 246, 0.1);
+      font-style: italic;
+      color: #4a5568;
+      border-radius: 0 6px 6px 0;
+    }
+    
+    a {
+      color: #0066cc;
+      text-decoration: underline;
+    }
+    
+    a:hover {
+      color: #004499;
+    }
+    
+    @media print {
+      body {
+        margin: 0;
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+${editor.innerHTML}
+</body>
+</html>`;
+    downloadFile(html, 'document.html', 'text/html');
+  });
+
+  savePdfBtn.addEventListener('click', async () => {
+    try {
+      showTooltip('Generating PDF... Please wait');
+      
+      // Create visible overlay container
+      const overlay = document.createElement('div');
+      overlay.style.position = 'fixed';
+      overlay.style.top = '0';
+      overlay.style.left = '0';
+      overlay.style.width = '100vw';
+      overlay.style.height = '100vh';
+      overlay.style.backgroundColor = 'rgba(255, 255, 255, 0.95)';
+      overlay.style.zIndex = '100000';
+      overlay.style.overflow = 'auto';
+      overlay.style.padding = '20px';
+      
+      // Create content container with proper PDF dimensions
+      const contentDiv = document.createElement('div');
+      contentDiv.style.width = '8.5in';
+      contentDiv.style.minHeight = '11in';
+      contentDiv.style.margin = '0 auto';
+      contentDiv.style.backgroundColor = '#fff';
+      contentDiv.style.padding = '0.5in';
+      contentDiv.style.boxSizing = 'border-box';
+      contentDiv.style.fontFamily = window.getComputedStyle(editor).fontFamily;
+      contentDiv.style.fontSize = window.getComputedStyle(editor).fontSize;
+      contentDiv.style.lineHeight = window.getComputedStyle(editor).lineHeight;
+      contentDiv.style.color = '#000';
+      contentDiv.innerHTML = editor.innerHTML;
+      
+      overlay.appendChild(contentDiv);
+      document.body.appendChild(overlay);
+      
+      // Wait for all images to load
+      const images = contentDiv.querySelectorAll('img');
+      await Promise.all(Array.from(images).map(img => {
+        if (img.complete) return Promise.resolve();
+        return new Promise(resolve => {
+          img.onload = resolve;
+          img.onerror = resolve; // Continue even if image fails
+        });
+      }));
+      
+      // Additional wait for render
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      // Calculate dimensions for a single long page
+      const contentHeight = contentDiv.scrollHeight / 96; // Convert pixels to inches (96 DPI)
+      const pageWidth = 8.5;
+      const pageHeight = Math.max(11, contentHeight + 1); // At least 11" or content height + 1" margin
+      
+      const opt = {
+        margin: 0.5,
+        filename: 'document.pdf',
+        image: { type: 'jpeg', quality: 0.95 },
+        html2canvas: { 
+          scale: 2,
+          logging: false,
+          useCORS: true,
+          allowTaint: true,
+          scrollY: 0,
+          scrollX: 0
+        },
+        jsPDF: { 
+          unit: 'in', 
+          format: [pageWidth, pageHeight], // Custom size based on content
+          orientation: 'portrait'
+        }
+      };
+      
+      await html2pdf().from(contentDiv).set(opt).save();
+      document.body.removeChild(overlay);
+      showTooltip('PDF saved successfully!');
+      
+    } catch (err) {
+      if (document.body.contains(overlay)) {
+        document.body.removeChild(overlay);
+      }
+      showTooltip('Error generating PDF');
+      console.error('PDF Error:', err);
+    }
+  });
+
+  openTxtBtn.addEventListener('click', () => {
+    fileInput.accept = '.txt';
+    fileInput.click();
+  });
+
+  openDocBtn.addEventListener('click', () => {
+    fileInput.accept = '.html,.htm';
+    fileInput.click();
+  });
+
+  loadSentBtn.addEventListener('click', () => {
+    loadFromTempFiles();
+  });
+
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    // Update last file display
+    updateLastFileDisplay(file.name);
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const content = event.target.result;
+      if (file.name.endsWith('.txt')) {
+        editor.innerText = content;
+      } else {
+        // For HTML files, extract body content if present
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(content, 'text/html');
+        const body = doc.body;
+        if (body) {
+          // Get the innerHTML
+          let html = body.innerHTML;
+          
+          // Create temporary div to clean up the HTML
+          const tempDiv = document.createElement('div');
+          tempDiv.innerHTML = html;
+          
+          // Convert blockquotes to regular divs to avoid CSS styling issues
+          const blockquotes = tempDiv.querySelectorAll('blockquote');
+          blockquotes.forEach(bq => {
+            const div = document.createElement('div');
+            div.innerHTML = bq.innerHTML;
+            bq.parentNode.replaceChild(div, bq);
+          });
+          
+          // Remove all inline styles that might cause issues
+          const allElements = tempDiv.querySelectorAll('*');
+          allElements.forEach(el => {
+            // Keep only essential attributes, remove style
+            if (el.hasAttribute('style')) {
+              // Check if it's an image with width/height
+              if (el.tagName === 'IMG') {
+                // Keep width/height for images
+                const width = el.style.width;
+                const height = el.style.height;
+                el.removeAttribute('style');
+                if (width) el.style.width = width;
+                if (height) el.style.height = height;
+              } else {
+                // Remove style from everything else
+                el.removeAttribute('style');
+              }
+            }
+          });
+          
+          editor.innerHTML = tempDiv.innerHTML;
+        } else {
+          editor.innerHTML = content;
+        }
+      }
+      
+      // Reinitialize image handlers for any loaded images
+      reinitializeImages();
+      
+      updateStats();
+      updateLineNumbers();
+      updateHtmlView();
+      showTooltip(`Opened: ${file.name}`);
+    };
+    reader.readAsText(file);
+    fileInput.value = ''; // Reset input
+  });
+
+  // Toggle modes
+  toggleMono.addEventListener('click', () => {
+    toggleMono.classList.toggle('active');
+    modeMonoEl.classList.toggle('active');
+    if (toggleMono.classList.contains('active')) {
+      editor.style.fontFamily = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+    } else {
+      editor.style.fontFamily = '';
+    }
+  });
+
+  toggleLinenum.addEventListener('click', () => {
+    toggleLinenum.classList.toggle('active');
+    modeLinenumEl.classList.toggle('active');
+    lineNumbers.style.display = toggleLinenum.classList.contains('active') ? 'block' : 'none';
+    
+    // Save state to localStorage
+    localStorage.setItem('ew-lines-visible', toggleLinenum.classList.contains('active'));
+  });
+
+  toggleCursor.addEventListener('click', () => {
+    toggleCursor.classList.toggle('active');
+    statCursor.parentElement.style.display = toggleCursor.classList.contains('active') ? 'flex' : 'none';
+  });
+
+  toggleHtml.addEventListener('click', () => {
+    toggleHtml.classList.toggle('active');
+    modeHtmlEl.classList.toggle('active');
+    htmlPanel.classList.toggle('hidden');
+    if (!htmlPanel.classList.contains('hidden')) {
+      updateHtmlView();
+    }
+  });
+
+  toggleMaximize.addEventListener('click', () => {
+    const app = document.querySelector('.app');
+    const body = document.body;
+    
+    toggleMaximize.classList.toggle('active');
+    app.classList.toggle('maximized');
+    body.classList.toggle('maximized');
+    
+    if (toggleMaximize.classList.contains('active')) {
+      toggleMaximize.textContent = '⛶ Restore';
+      toggleMaximize.title = 'Restore editor (F11)';
+    } else {
+      toggleMaximize.textContent = '⛶ Maximize';
+      toggleMaximize.title = 'Maximize editor (F11)';
+    }
+    
+    // Save state to localStorage
+    localStorage.setItem('ew-maximized', toggleMaximize.classList.contains('active'));
+    
+    // Update editor layout
+    updateLineNumbers();
+  });
+
+  // Menu toggle with state-saving
+  const savedMenuState = localStorage.getItem('ew-menu-expanded');
+  if (savedMenuState === 'true') {
+    toolbar.classList.add('expanded');
+    menuToggle.textContent = '✕ Close';
+  } else {
+    toolbar.classList.remove('expanded');
+    menuToggle.textContent = '☰ Menu';
+  }
+  
+  menuToggle.addEventListener('click', () => {
+    toolbar.classList.toggle('expanded');
+    if (toolbar.classList.contains('expanded')) {
+      menuToggle.textContent = '✕ Close';
+      localStorage.setItem('ew-menu-expanded', 'true');
+    } else {
+      menuToggle.textContent = '☰ Menu';
+      localStorage.setItem('ew-menu-expanded', 'false');
+    }
+  });
+
+  // Auto-collapse menu on small screens when a button is clicked
+  toolbar.addEventListener('click', (e) => {
+    if (e.target.classList.contains('btn') && window.innerWidth <= 720) {
+      setTimeout(() => {
+        toolbar.classList.remove('expanded');
+        menuToggle.textContent = '☰ Menu';
+        localStorage.setItem('ew-menu-expanded', 'false');
+      }, 300);
+    }
+  });
+
+  // Clear text button
+  clearTextBtn.addEventListener('click', () => {
+    if (confirm('Are you sure you want to clear all text? This cannot be undone.')) {
+      editor.innerHTML = '<p><br></p>';
+      // Clear localStorage to ensure clean state
+      localStorage.removeItem('enhanced-writer-content');
+      editor.focus();
+      updateStats();
+      updateLineNumbers();
+      updateHtmlView();
+      scheduleAutosave();
+      showTooltip('Document cleared');
+    }
+  });
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', (e) => {
+    // Ctrl+B - Bold
+    if (e.ctrlKey && e.key === 'b') {
+      e.preventDefault();
+      document.execCommand('bold');
+    }
+    // Ctrl+I - Italic
+    else if (e.ctrlKey && e.key === 'i') {
+      e.preventDefault();
+      document.execCommand('italic');
+    }
+    // Ctrl+U - Underline
+    else if (e.ctrlKey && e.key === 'u') {
+      e.preventDefault();
+      document.execCommand('underline');
+    }
+    // Ctrl+Shift+L - Bulleted list
+    else if (e.ctrlKey && e.shiftKey && e.key === 'L') {
+      e.preventDefault();
+      document.execCommand('insertUnorderedList');
+    }
+    // Ctrl+Shift+O - Numbered list
+    else if (e.ctrlKey && e.shiftKey && e.key === 'O') {
+      e.preventDefault();
+      document.execCommand('insertOrderedList');
+    }
+    // Ctrl+Shift+H - Horizontal rule
+    else if (e.ctrlKey && e.shiftKey && e.key === 'H') {
+      e.preventDefault();
+      document.execCommand('insertHorizontalRule');
+    }
+    // Ctrl+O - Open TXT
+    else if (e.ctrlKey && e.key === 'o') {
+      e.preventDefault();
+      openTxtBtn.click();
+    }
+    // Ctrl+Shift+S - Save DOC
+    else if (e.ctrlKey && e.shiftKey && e.key === 'S') {
+      e.preventDefault();
+      saveDocBtn.click();
+    }
+    // Ctrl+Alt+P - Save PDF
+    else if (e.ctrlKey && e.altKey && e.key === 'p') {
+      e.preventDefault();
+      savePdfBtn.click();
+    }
+    // Ctrl+= - Increase font
+    else if (e.ctrlKey && e.key === '=') {
+      e.preventDefault();
+      fontIncrease.click();
+    }
+    // Ctrl+- - Decrease font
+    else if (e.ctrlKey && e.key === '-') {
+      e.preventDefault();
+      fontDecrease.click();
+    }
+    // Ctrl+Shift+M - Toggle monospace
+    else if (e.ctrlKey && e.shiftKey && e.key === 'M') {
+      e.preventDefault();
+      toggleMono.click();
+    }
+    // Ctrl+Shift+N - Toggle line numbers
+    else if (e.ctrlKey && e.shiftKey && e.key === 'N') {
+      e.preventDefault();
+      toggleLinenum.click();
+    }
+    // Ctrl+\ - Clear formatting
+    else if (e.ctrlKey && e.key === '\\') {
+      e.preventDefault();
+      clearFormatBtn.click();
+    }
+    // Ctrl+K - Insert link
+    else if (e.ctrlKey && e.key === 'k') {
+      e.preventDefault();
+      insertLinkBtn.click();
+    }
+    // Ctrl+; - Insert date/time
+    else if (e.ctrlKey && e.key === ';') {
+      e.preventDefault();
+      insertDateTimeBtn.click();
+    }
+    // F1 - Show keyboard help
+    else if (e.key === 'F1') {
+      e.preventDefault();
+      keyboardHelpBtn.click();
+    }
+    // Escape - Close help dialog
+    else if (e.key === 'Escape') {
+      if (helpOverlay.classList.contains('visible')) {
+        helpOverlay.classList.remove('visible');
+      }
+    }
+    // F11 - Toggle maximize
+    else if (e.key === 'F11') {
+      e.preventDefault();
+      toggleMaximize.click();
+    }
+    // Ctrl+Shift+D - Clear text
+    else if (e.ctrlKey && e.shiftKey && e.key === 'D') {
+      e.preventDefault();
+      clearTextBtn.click();
+    }
+  });
+
+  // Handle Enter key in blockquote - exit blockquote on double Enter
+  editor.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      const selection = window.getSelection();
+      if (selection.rangeCount > 0) {
+        let node = selection.anchorNode;
+        // Find if we're in a blockquote
+        while (node && node !== editor) {
+          if (node.nodeName === 'BLOCKQUOTE') {
+            // Check if the blockquote is empty or only has a <br>
+            const blockquote = node;
+            const text = blockquote.textContent.trim();
+            if (text === '' || text === '\n') {
+              // Exit blockquote
+              e.preventDefault();
+              const p = document.createElement('p');
+              p.innerHTML = '<br>';
+              if (blockquote.nextSibling) {
+                editor.insertBefore(p, blockquote.nextSibling);
+              } else {
+                editor.appendChild(p);
+              }
+              // Remove empty blockquote
+              editor.removeChild(blockquote);
+              // Move cursor to new paragraph
+              const range = document.createRange();
+              range.setStart(p, 0);
+              range.collapse(true);
+              selection.removeAllRanges();
+              selection.addRange(range);
+              return;
+            }
+            break;
+          }
+          node = node.parentNode;
+        }
+      }
+    }
+  });
+
+  // Editor events
+  editor.addEventListener('input', () => {
+    updateStats();
+    updateLineNumbers();
+    updateHtmlView();
+    scheduleAutosave();
+  });
+
+  editor.addEventListener('keyup', () => {
+    updateCursorPosition();
+    updateActiveStates();
+  });
+
+  editor.addEventListener('mouseup', () => {
+    updateCursorPosition();
+    updateActiveStates();
+  });
+
+  editor.addEventListener('click', () => {
+    updateCursorPosition();
+  });
+
+  // Update line numbers on scroll
+  editor.addEventListener('scroll', () => {
+    updateLineNumbers();
+  });
+
+  // Drag and drop file handling
+  const editorContainer = document.querySelector('.editor-container');
+  
+  editorContainer.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    editorContainer.style.opacity = '0.7';
+    editorContainer.style.borderColor = 'var(--accent)';
+  });
+
+  editorContainer.addEventListener('dragenter', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  });
+
+  editorContainer.addEventListener('dragleave', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    editorContainer.style.opacity = '1';
+    editorContainer.style.borderColor = '';
+  });
+
+  editorContainer.addEventListener('drop', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    editorContainer.style.opacity = '1';
+    editorContainer.style.borderColor = '';
+
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+      const file = files[0];
+      
+      // Check if it's a text-based file
+      if (file.name.match(/\.(txt|html|htm)$/i)) {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const content = event.target.result;
+          if (file.name.endsWith('.txt')) {
+            editor.innerText = content;
+          } else {
+            // For HTML files, extract body content if present
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(content, 'text/html');
+            const body = doc.body;
+            if (body) {
+              editor.innerHTML = body.innerHTML;
+            } else {
+              editor.innerHTML = content;
+            }
+          }
+          updateStats();
+          updateLineNumbers();
+          updateHtmlView();
+          updateLastFileDisplay(file.name);
+          showTooltip(`Opened: ${file.name}`);
+        };
+        reader.readAsText(file);
+      } else {
+        showTooltip('Please drop a TXT or HTML file');
+      }
+    }
+  });
+
+  // Initialize on load
+  
+  // Try to load from URL params first, otherwise load from localStorage
+  if (!loadFromURLParams()) {
+    loadFromLocalStorage();
+  }
+  updateStats();
+  updateLineNumbers();
+  updateCursorPosition();
+
+  // Display last opened file
+  const lastFile = localStorage.getItem('ew-last-filename');
+  const lastPath = localStorage.getItem('ew-last-filepath');
+  if (lastFile) {
+    statLastFile.textContent = lastFile;
+    if (lastPath) {
+      statLastFile.title = `Last opened: ${lastPath}\nClick to copy path`;
+      // Allow copying the path by clicking
+      statLastFile.style.cursor = 'pointer';
+      statLastFile.addEventListener('click', () => {
+        navigator.clipboard.writeText(lastPath).then(() => {
+          showTooltip('Path copied to clipboard!');
+        }).catch(() => {
+          showTooltip(lastPath);
+        });
+      });
+    } else {
+      statLastFile.title = `Last opened: ${lastFile}`;
+    }
+  } else {
+    statLastFile.textContent = 'No file';
+    statLastFile.title = 'No file opened yet';
+  }
+
+  // Hide HTML panel by default
+  htmlPanel.classList.add('hidden');
+
+  // Hide cursor indicator by default
+  statCursor.parentElement.style.display = 'none';
+
+  // Restore Lines state from localStorage
+  const linesVisible = localStorage.getItem('ew-lines-visible');
+  if (linesVisible === 'false') {
+    toggleLinenum.classList.remove('active');
+    modeLinenumEl.classList.remove('active');
+    lineNumbers.style.display = 'none';
+  } else if (linesVisible === 'true') {
+    toggleLinenum.classList.add('active');
+    modeLinenumEl.classList.add('active');
+    lineNumbers.style.display = 'block';
+  }
+  // If null (first time), keep default state
+
+  // Restore Maximize state from localStorage
+  const isMaximized = localStorage.getItem('ew-maximized');
+  if (isMaximized === 'true') {
+    const app = document.querySelector('.app');
+    const body = document.body;
+    toggleMaximize.classList.add('active');
+    app.classList.add('maximized');
+    body.classList.add('maximized');
+    toggleMaximize.textContent = '⛶ Restore';
+    toggleMaximize.title = 'Restore editor (F11)';
+  }
+
+  // Check if temp files exist (sent from wrapper)
+  const basePath = window.location.href.substring(0, window.location.href.lastIndexOf('/') + 1);
+  const isFileProtocol = window.location.protocol === 'file:';
+  
+  // Only check for temp files if not using file:// protocol
+  if (!isFileProtocol) {
+    fetch(basePath + '_ew_temp_content.txt')
+      .then(response => {
+        if (response.ok) {
+          loadSentBtn.style.display = 'inline-flex';
+          showTooltip('File ready to load - click "Load Sent" button');
+        }
+      })
+      .catch(() => {
+        // Silently ignore
+      });
+  }
+})();
+</script>
+
+</body>
+</html>

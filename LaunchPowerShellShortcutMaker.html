@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PowerShell Shortcut Maker - Launch</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 50px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 700px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 42px;
+        }
+
+        .icon {
+            font-size: 80px;
+            margin-bottom: 20px;
+        }
+
+        .description {
+            color: #666;
+            font-size: 18px;
+            line-height: 1.6;
+            margin-bottom: 30px;
+        }
+
+        .features {
+            text-align: left;
+            margin: 30px 0;
+            background: #f8f9ff;
+            padding: 25px;
+            border-radius: 15px;
+        }
+
+        .features h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 20px;
+        }
+
+        .features ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .features li {
+            color: #333;
+            padding: 8px 0;
+            padding-left: 25px;
+            position: relative;
+        }
+
+        .features li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 18px 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: 600;
+            margin: 10px;
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 35px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        .button-group {
+            margin-top: 30px;
+        }
+
+        .note {
+            margin-top: 25px;
+            padding: 15px;
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            border-radius: 8px;
+            text-align: left;
+            color: #856404;
+            font-size: 14px;
+        }
+
+        .note strong {
+            display: block;
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="icon">⚡</div>
+        <h1>PowerShell Shortcut Maker</h1>
+        <p class="description">
+            Create Windows shortcuts for your PowerShell scripts with custom execution options.
+            Perfect for creating shortcuts with hidden console windows, admin privileges, or custom parameters.
+        </p>
+
+        <div class="features">
+            <h3>Features</h3>
+            <ul>
+                <li>Drag & drop .ps1 files to create shortcuts</li>
+                <li>Hide console window for background scripts</li>
+                <li>Set "Run as Administrator" option</li>
+                <li>Add custom script parameters</li>
+                <li>Choose output location (Desktop, SendTo, or same folder)</li>
+                <li>Optional custom shortcut naming</li>
+            </ul>
+        </div>
+
+        <div class="button-group">
+            <button class="btn" onclick="launchTool()">Launch Tool</button>
+            <a href="PowerShellShortcutMaker-README.md" class="btn btn-secondary">View Instructions</a>
+        </div>
+
+        <div class="note">
+            <strong>💡 Tip:</strong>
+            Add this tool to your SendTo menu for quick access - see the README for instructions!
+        </div>
+    </div>
+
+    <script>
+        function launchTool() {
+            // Open the HTA tool (no backend needed)
+            window.location.href = "PowerShellShortcutMaker.hta";
+        }
+    </script>
+</body>
+</html>

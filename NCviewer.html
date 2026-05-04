@@ -1,0 +1,2229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>G-code Viewer</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <style>
+        body {
+    margin: 0;
+    padding: 0;
+    font-family: Arial, sans-serif;
+    background: #1a1a1a;
+    color: #ffffff;
+    overflow: hidden;
+}
+
+/* Make container flexible */
+#container {
+    display: flex;
+    height: 100vh;
+    flex-direction: row;
+}
+
+/* Sidebar with flexible width and minimum size */
+#controls {
+    flex: 0 0 25%; /* Takes up 25% of width by default */
+    min-width: 200px; /* Don't go smaller than 200px */
+    max-width: 300px; /* Optional: limit maximum width */
+    overflow-y: auto;
+    padding: 20px;
+    background: #2a2a2a;
+    border-right: 2px solid #444;
+}
+
+/* Viewer area fills remaining space */
+#viewer {
+    flex: 1;
+    position: relative;
+}
+
+
+
+/* Existing styles remain unchanged below */
+.control-group {
+    margin-bottom: 20px;
+    padding: 15px;
+    background: #333;
+    border-radius: 8px;
+    border-left: 4px solid #4a9eff;
+}
+
+.control-group h3 {
+    margin: 0 0 10px 0;
+    color: #4a9eff;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+button {
+    background: linear-gradient(135deg, #4a9eff, #3d7acc);
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: bold;
+    margin: 5px 5px 5px 0;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+button:hover {
+    background: linear-gradient(135deg, #3d7acc, #2e5f9f);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(74, 158, 255, 0.3);
+}
+
+button:active {
+    transform: translateY(0);
+}
+
+button:disabled {
+    background: #555;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+input[type="file"] {
+    width: 100%;
+    padding: 8px;
+    background: #444;
+    color: white;
+    border: 1px solid #666;
+    border-radius: 4px;
+    margin-bottom: 10px;
+}
+
+/* Range sliders and labels */
+input[type="range"] {
+    width: 100%;
+    margin: 10px 0;
+    background: transparent;
+    /*-webkit-appearance: none;*/
+}
+input[type="range"]::-webkit-slider-track {
+    background: #444;
+    height: 4px;
+    border-radius: 2px;
+}
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    background: #4a9eff;
+    height: 16px;
+    width: 16px;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+input[type="checkbox"] {
+    margin-right: 8px;
+    transform: scale(1.2);
+    accent-color: #4a9eff;
+}
+label {
+    display: flex;
+    align-items: center;
+    margin: 10px 0;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+/* Slider container and labels styling */
+.slider-container {
+    margin: 15px 0;
+}
+.slider-label {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 12px;
+    color: #ccc;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+.slider-value {
+    color: #4a9eff;
+    font-weight: bold;
+    float: right;
+}
+
+/* Stats box styling */
+#stats {
+    font-size: 11px;
+    color: #999;
+    margin-top: 15px;
+    padding: 10px;
+    background: #222;
+    border-radius: 4px;
+}
+
+/* Progress bar styling */
+#progress {
+    width: 100%;
+    height: 8px;
+    background: #444;
+    border-radius: 4px;
+    margin: 10px 0;
+    overflow: hidden;
+}
+#progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #4a9eff, #6bc5ff);
+
+    </style>
+</head>
+
+<body>
+    <div id="container">
+        <div id="controls">
+            <div class="control-group">
+                <h3>File</h3>
+                <input type="file" id="fileInput" accept=".gcode,.nc,.txt" onchange="loadFile()" />
+                <div style="font-size: 11px; color: #999; margin-top: 5px;">
+                    File will load automatically when selected
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h3>Playback</h3>
+                <button id="playButton" onclick="togglePlay()" disabled>Play</button>
+                <button onclick="resetPlay()" disabled id="resetButton">Reset</button>
+                
+                <div id="progress">
+                    <div id="progress-bar"></div>
+                </div>
+                
+                <div class="slider-container">
+                    <span class="slider-label">Speed <span class="slider-value" id="speedValue">50</span></span>
+                    <input type="range" id="speedSlider" min="1" max="100" value="50" oninput="updateSpeed(this.value)">
+                </div>
+                
+                <div class="slider-container">
+                    <span class="slider-label">Tool Size <span class="slider-value" id="sizeValue">5</span></span>
+                    <input type="range" id="sizeSlider" min="1" max="20" value="5" oninput="updateToolSize(this.value)">
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h3>Display</h3>
+                <label>
+                    <input type="checkbox" id="showTraverse" checked onchange="toggleTraverse()">
+                    Show Traverse (G0)
+                </label>
+                <button onclick="zoomExtents()">Zoom Extents</button>
+                <button onclick="viewFromTop()">Top View</button>
+            </div>
+
+            <div id="stats">
+                <strong>Statistics:</strong><br>
+                Lines: <span id="lineCount">0</span><br>
+                Commands: <span id="commandCount">0</span><br>
+                Bounds: <span id="bounds">-</span><br>
+                Job Size: <span id="jobSize">-</span>
+            </div>
+        </div>
+
+        <div id="viewer">
+            <div class="info-panel">
+                <strong>Controls:</strong><br>
+                Mouse: Rotate view<br>
+                Wheel: Zoom<br>
+                Right-click: Pan
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Add your embedded G-code here ---
+        const embeddedGcode = `
+;[Toolpath name: Profile 1]
+[Tool: End Mill (1/4")]
+[Depth: 0.500 @ Feed: F10]
+[X/Y Feed rate: F40]
+[Set Surface sensor to: 0.500]
+[---= Begin Job =---]
+L502 x0.000 y0.000 w18.000 h6.000 [Material]
+
+G90 G54
+G53 Z0
+M3
+[End Mill (1/4")]
+G0X1.8000Y1.8160
+G0
+[End Mill (1/4")]
+G0
+G0Z0.2000
+G1Z-0.0250F10
+G1Y1.8807F40
+X1.8839
+X1.9047Y1.8813
+X1.9253Y1.8832
+X1.9456Y1.8863
+X1.9656Y1.8907
+X1.9853Y1.8964
+X2.0048Y1.9033
+X2.0240Y1.9115
+X2.0429Y1.9209
+X2.0563Y1.9283
+X2.0686Y1.9366
+X2.0798Y1.9458
+X2.0899Y1.9558
+X2.0988Y1.9667
+X2.1066Y1.9785
+X2.1133Y1.9912
+X2.1189Y2.0048
+X2.1236Y2.0206
+X2.1277Y2.0400
+X2.1312Y2.0632
+X2.1340Y2.0900
+X2.1362Y2.1204
+X2.1378Y2.1545
+X2.1387Y2.1923
+X2.1390Y2.2337
+Y3.7733
+X2.1383Y3.8270
+X2.1362Y3.8752
+X2.1326Y3.9180
+X2.1277Y3.9555
+X2.1247Y3.9722
+X2.1213Y3.9875
+X2.1176Y4.0015
+X2.1135Y4.0141
+X2.1090Y4.0254
+X2.1042Y4.0354
+X2.0991Y4.0439
+X2.0936Y4.0512
+X2.0854Y4.0596
+X2.0766Y4.0675
+X2.0671Y4.0749
+X2.0569Y4.0817
+X2.0461Y4.0880
+X2.0346Y4.0938
+X2.0225Y4.0990
+X2.0097Y4.1036
+X1.9963Y4.1077
+X1.9822Y4.1112
+X1.9674Y4.1142
+X1.9520Y4.1167
+X1.9360Y4.1186
+X1.9193Y4.1200
+X1.8839Y4.1211
+X1.8000
+Y4.1857
+X3.6262
+X3.6524Y3.6667
+X3.5843
+X3.5750Y3.7116
+X3.5654Y3.7529
+X3.5556Y3.7905
+X3.5456Y3.8244
+X3.5353Y3.8547
+X3.5248Y3.8813
+X3.5140Y3.9043
+X3.5030Y3.9236
+X3.4912Y3.9405
+X3.4781Y3.9565
+X3.4636Y3.9714
+X3.4477Y3.9852
+X3.4306Y3.9980
+X3.4121Y4.0098
+X3.3922Y4.0205
+X3.3711Y4.0302
+X3.3519Y4.0363
+X3.3295Y4.0417
+X3.3036Y4.0462
+X3.2745Y4.0499
+X3.2420Y4.0527
+X3.2062Y4.0548
+X3.1671Y4.0560
+X3.1247Y4.0564
+X2.4746
+Y3.1197
+X2.9953
+X3.0439Y3.1207
+X3.0883Y3.1235
+X3.1089Y3.1257
+X3.1285Y3.1283
+X3.1470Y3.1314
+X3.1644Y3.1350
+X3.1808Y3.1391
+X3.1962Y3.1436
+X3.2105Y3.1486
+X3.2237Y3.1541
+X3.2359Y3.1601
+X3.2471Y3.1665
+X3.2572Y3.1735
+X3.2662Y3.1809
+X3.2773Y3.1914
+X3.2877Y3.2029
+X3.2975Y3.2153
+X3.3066Y3.2287
+X3.3152Y3.2431
+X3.3231Y3.2584
+X3.3303Y3.2746
+X3.3370Y3.2918
+X3.3430Y3.3100
+X3.3484Y3.3291
+X3.3532Y3.3492
+X3.3573Y3.3703
+X3.3608Y3.3923
+X3.3637Y3.4152
+X3.3659Y3.4391
+X3.3676Y3.4640
+X3.4322
+Y2.6391
+X3.3676
+X3.3615Y2.6804
+X3.3553Y2.7179
+X3.3492Y2.7514
+X3.3431Y2.7811
+X3.3370Y2.8069
+X3.3309Y2.8288
+X3.3248Y2.8469
+X3.3186Y2.8611
+X3.3101Y2.8759
+X3.3004Y2.8900
+X3.2894Y2.9033
+X3.2771Y2.9157
+X3.2636Y2.9273
+X3.2488Y2.9381
+X3.2328Y2.9480
+X3.2155Y2.9572
+X3.1964Y2.9654
+X3.1749Y2.9725
+X3.1510Y2.9785
+X3.1247Y2.9834
+X3.0959Y2.9872
+X3.0648Y2.9900
+X3.0313Y2.9916
+X2.9953Y2.9921
+X2.4746
+Y2.2110
+X2.4754Y2.1400
+X2.4765Y2.1103
+X2.4781Y2.0845
+X2.4800Y2.0625
+X2.4824Y2.0444
+X2.4853Y2.0301
+X2.4885Y2.0196
+X2.4924Y2.0113
+X2.4968Y2.0034
+X2.5020Y1.9960
+X2.5078Y1.9890
+X2.5142Y1.9825
+X2.5213Y1.9764
+X2.5291Y1.9707
+X2.5375Y1.9654
+X2.5472Y1.9607
+X2.5589Y1.9566
+X2.5725Y1.9532
+X2.5882Y1.9504
+X2.6057Y1.9482
+X2.6253Y1.9466
+X2.6468Y1.9457
+X2.6703Y1.9453
+X3.0722
+X3.1208Y1.9458
+X3.1658Y1.9471
+X3.2075Y1.9493
+X3.2457Y1.9523
+X3.2804Y1.9563
+X3.3118Y1.9611
+X3.3396Y1.9667
+X3.3641Y1.9733
+X3.3867Y1.9811
+X3.4091Y1.9907
+X3.4313Y2.0019
+X3.4532Y2.0148
+X3.4749Y2.0294
+X3.4965Y2.0457
+X3.5178Y2.0637
+X3.5388Y2.0834
+X3.5660Y2.1122
+X3.5933Y2.1445
+X3.6208Y2.1801
+X3.6485Y2.2193
+X3.6763Y2.2618
+X3.7043Y2.3079
+X3.7325Y2.3573
+X3.7608Y2.4102
+X3.8307
+X3.6262Y1.8160
+X1.8000
+[End Mill (1/4")]
+G0
+G0Z0.2000
+[End Mill (1/4")]
+G0X4.3132Y2.3243
+G0
+G1Z-0.0250F10
+G1X4.3078Y2.3512F40
+X4.3027Y2.3802
+X4.2982Y2.4114
+X4.2940Y2.4447
+X4.2903Y2.4801
+X4.2870Y2.5176
+X4.2842Y2.5573
+X4.2798Y2.6431
+X4.2772Y2.7373
+X4.2763Y2.8401
+Y3.7663
+X4.2754Y3.8186
+X4.2725Y3.8661
+X4.2704Y3.8882
+X4.2678Y3.9090
+X4.2648Y3.9287
+X4.2612Y3.9472
+X4.2572Y3.9645
+X4.2528Y3.9807
+X4.2478Y3.9956
+X4.2424Y4.0094
+X4.2365Y4.0221
+X4.2302Y4.0335
+X4.2233Y4.0438
+X4.2160Y4.0529
+X4.2082Y4.0612
+X4.1998Y4.0689
+X4.1908Y4.0761
+X4.1812Y4.0827
+X4.1711Y4.0889
+X4.1604Y4.0944
+X4.1490Y4.0995
+X4.1372Y4.1040
+X4.1247Y4.1080
+X4.1116Y4.1115
+X4.0980Y4.1144
+X4.0838Y4.1168
+X4.0536Y4.1200
+X4.0212Y4.1211
+X3.9320
+Y4.1857
+X4.9561
+Y4.1211
+X4.8652
+X4.8472Y4.1207
+X4.8299Y4.1196
+X4.8131Y4.1178
+X4.7971Y4.1153
+X4.7817Y4.1120
+X4.7669Y4.1080
+X4.7529Y4.1033
+X4.7394Y4.0979
+X4.7266Y4.0918
+X4.7145Y4.0849
+X4.7030Y4.0773
+X4.6922Y4.0690
+X4.6821Y4.0599
+X4.6726Y4.0502
+X4.6637Y4.0397
+X4.6555Y4.0284
+X4.6502Y4.0201
+X4.6453Y4.0106
+X4.6407Y4.0001
+X4.6364Y3.9885
+X4.6325Y3.9758
+X4.6289Y3.9621
+X4.6228Y3.9315
+X4.6180Y3.8966
+X4.6146Y3.8574
+X4.6125Y3.8140
+X4.6118Y3.7663
+Y2.7335
+X4.6122Y2.6984
+X4.6134Y2.6620
+X4.6154Y2.6243
+X4.6182Y2.5854
+X4.6217Y2.5452
+X4.6261Y2.5038
+X4.6312Y2.4611
+X4.6372Y2.4172
+X4.6442Y2.3739
+X4.6524Y2.3330
+X4.6620Y2.2946
+X4.6728Y2.2586
+X4.6849Y2.2251
+X4.6983Y2.1940
+X4.7130Y2.1655
+X4.7208Y2.1521
+X4.7289Y2.1393
+X4.7464Y2.1150
+X4.7658Y2.0917
+X4.7870Y2.0695
+X4.8100Y2.0484
+X4.8348Y2.0285
+X4.8615Y2.0096
+X4.8900Y1.9918
+X4.9203Y1.9750
+X4.9361Y1.9672
+X4.9524Y1.9599
+X4.9691Y1.9531
+X4.9863Y1.9468
+X5.0039Y1.9410
+X5.0220Y1.9356
+X5.0405Y1.9308
+X5.0594Y1.9266
+X5.0987Y1.9195
+X5.1397Y1.9144
+X5.1824Y1.9114
+X5.2270Y1.9104
+X5.2559Y1.9108
+X5.2843Y1.9120
+X5.3124Y1.9140
+X5.3401Y1.9167
+X5.3675Y1.9203
+X5.3944Y1.9246
+X5.4210Y1.9298
+X5.4472Y1.9357
+X5.4730Y1.9425
+X5.4984Y1.9500
+X5.5234Y1.9583
+X5.5481Y1.9674
+X5.5724Y1.9773
+X5.5963Y1.9880
+X5.6198Y1.9995
+X5.6429Y2.0117
+X5.6654Y2.0246
+X5.6870Y2.0380
+X5.7076Y2.0518
+X5.7274Y2.0660
+X5.7462Y2.0806
+X5.7642Y2.0958
+X5.7812Y2.1113
+X5.7974Y2.1273
+X5.8126Y2.1437
+X5.8269Y2.1606
+X5.8403Y2.1780
+X5.8528Y2.1957
+X5.8644Y2.2140
+X5.8751Y2.2326
+X5.8848Y2.2517
+X5.8937Y2.2713
+X5.9018Y2.2919
+X5.9095Y2.3142
+X5.9166Y2.3383
+X5.9231Y2.3640
+X5.9292Y2.3915
+X5.9347Y2.4207
+X5.9397Y2.4516
+X5.9442Y2.4842
+X5.9481Y2.5186
+X5.9515Y2.5546
+X5.9544Y2.5924
+X5.9568Y2.6319
+X5.9599Y2.7160
+X5.9610Y2.8069
+Y3.7663
+X5.9602Y3.8192
+X5.9579Y3.8669
+X5.9541Y3.9094
+X5.9487Y3.9467
+X5.9455Y3.9635
+X5.9419Y3.9789
+X5.9378Y3.9930
+X5.9334Y4.0058
+X5.9287Y4.0174
+X5.9235Y4.0276
+X5.9180Y4.0365
+X5.9120Y4.0442
+X5.9033Y4.0535
+X5.8940Y4.0622
+X5.8841Y4.0703
+X5.8738Y4.0778
+X5.8630Y4.0847
+X5.8516Y4.0910
+X5.8397Y4.0967
+X5.8273Y4.1018
+X5.8144Y4.1063
+X5.8009Y4.1103
+X5.7869Y4.1136
+X5.7725Y4.1163
+X5.7574Y4.1184
+X5.7419Y4.1199
+X5.7259Y4.1208
+X5.7093Y4.1211
+X5.6202
+Y4.1857
+X6.4590
+Y4.1211
+X6.3699
+X6.3527Y4.1206
+X6.3360Y4.1192
+X6.3197Y4.1170
+X6.3040Y4.1137
+X6.2888Y4.1096
+X6.2741Y4.1046
+X6.2599Y4.0987
+X6.2463Y4.0918
+X6.2331Y4.0840
+X6.2204Y4.0753
+X6.2082Y4.0657
+X6.1966Y4.0552
+X6.1854Y4.0438
+X6.1747Y4.0314
+X6.1646Y4.0182
+X6.1550Y4.0040
+X6.1505Y3.9966
+X6.1463Y3.9882
+X6.1425Y3.9786
+X6.1389Y3.9679
+X6.1326Y3.9432
+X6.1274Y3.9140
+X6.1234Y3.8803
+X6.1205Y3.8421
+X6.1188Y3.7995
+X6.1183Y3.7523
+Y2.7912
+X6.1171Y2.7045
+X6.1158Y2.6631
+X6.1138Y2.6229
+X6.1113Y2.5840
+X6.1083Y2.5463
+X6.1047Y2.5098
+X6.1006Y2.4746
+X6.0959Y2.4407
+X6.0906Y2.4080
+X6.0848Y2.3765
+X6.0784Y2.3464
+X6.0715Y2.3174
+X6.0641Y2.2897
+X6.0560Y2.2633
+X6.0475Y2.2381
+X6.0381Y2.2137
+X6.0277Y2.1898
+X6.0161Y2.1663
+X6.0036Y2.1433
+X5.9899Y2.1206
+X5.9752Y2.0985
+X5.9595Y2.0767
+X5.9426Y2.0554
+X5.9247Y2.0346
+X5.9058Y2.0142
+X5.8857Y1.9942
+X5.8646Y1.9746
+X5.8425Y1.9555
+X5.8193Y1.9368
+X5.7950Y1.9186
+X5.7696Y1.9008
+X5.7431Y1.8837
+X5.7155Y1.8678
+X5.6867Y1.8530
+X5.6567Y1.8392
+X5.6256Y1.8266
+X5.5933Y1.8151
+X5.5598Y1.8046
+X5.5252Y1.7953
+X5.4894Y1.7870
+X5.4524Y1.7799
+X5.4142Y1.7738
+X5.3749Y1.7689
+X5.3345Y1.7650
+X5.2928Y1.7623
+X5.2500Y1.7606
+X5.2060Y1.7601
+X5.1583Y1.7606
+X5.1120Y1.7622
+X5.0671Y1.7648
+X5.0237Y1.7685
+X4.9818Y1.7732
+X4.9413Y1.7790
+X4.9023Y1.7859
+X4.8648Y1.7937
+X4.8287Y1.8027
+X4.7941Y1.8127
+X4.7610Y1.8237
+X4.7293Y1.8358
+X4.6990Y1.8489
+X4.6703Y1.8631
+X4.6429Y1.8784
+X4.6171Y1.8947
+X4.5924Y1.9118
+X4.5687Y1.9297
+X4.5458Y1.9484
+X4.5239Y1.9677
+X4.5029Y1.9878
+X4.4828Y2.0086
+X4.4636Y2.0301
+X4.4454Y2.0524
+X4.4280Y2.0753
+X4.4116Y2.0990
+X4.3961Y2.1235
+X4.3815Y2.1486
+X4.3678Y2.1745
+X4.3550Y2.2011
+X4.3432Y2.2284
+X4.3322Y2.2564
+X4.3255Y2.2769
+X4.3191Y2.2996
+X4.3132Y2.3243
+[End Mill (1/4")]
+G0
+G0Z0.2000
+[End Mill (1/4")]
+G0X7.2332Y3.0341
+G0
+G1Z-0.0250F10
+G1X7.2909Y3.0332F40
+X7.3311Y3.0323
+X7.3728Y3.0329
+X7.4132Y3.0346
+X7.4523Y3.0375
+X7.4902Y3.0415
+X7.5267Y3.0467
+X7.5619Y3.0530
+X7.5958Y3.0604
+X7.6284Y3.0690
+X7.6597Y3.0788
+X7.6897Y3.0897
+X7.7183Y3.1017
+X7.7457Y3.1149
+X7.7718Y3.1292
+X7.7966Y3.1447
+X7.8201Y3.1614
+X7.8422Y3.1791
+X7.8631Y3.1978
+X7.8826Y3.2171
+X7.9007Y3.2370
+X7.9175Y3.2575
+X7.9330Y3.2787
+X7.9471Y3.3005
+X7.9599Y3.3230
+X7.9713Y3.3460
+X7.9814Y3.3697
+X7.9902Y3.3940
+X7.9976Y3.4190
+X8.0036Y3.4445
+X8.0083Y3.4707
+X8.0117Y3.4976
+X8.0137Y3.5250
+X8.0144Y3.5531
+X8.0138Y3.5805
+X8.0122Y3.6073
+X8.0095Y3.6334
+X8.0057Y3.6589
+X8.0008Y3.6837
+X7.9948Y3.7079
+X7.9878Y3.7314
+X7.9796Y3.7543
+X7.9704Y3.7765
+X7.9601Y3.7981
+X7.9487Y3.8190
+X7.9362Y3.8393
+X7.9227Y3.8590
+X7.9080Y3.8780
+X7.8923Y3.8963
+X7.8754Y3.9140
+X7.8577Y3.9308
+X7.8393Y3.9465
+X7.8202Y3.9612
+X7.8003Y3.9748
+X7.7798Y3.9872
+X7.7586Y3.9986
+X7.7366Y4.0090
+X7.7140Y4.0182
+X7.6907Y4.0263
+X7.6666Y4.0334
+X7.6419Y4.0393
+X7.6164Y4.0442
+X7.5903Y4.0480
+X7.5634Y4.0507
+X7.5358Y4.0524
+X7.5076Y4.0529
+X7.4811Y4.0524
+X7.4524Y4.0508
+X7.4215Y4.0482
+X7.3883Y4.0446
+X7.3529Y4.0399
+X7.3152Y4.0342
+X7.2753Y4.0275
+X7.2332Y4.0197
+Y3.0341
+[End Mill (1/4")]
+G0
+G0Z0.2000
+[End Mill (1/4")]
+G0Y2.9240
+G0
+G1Z-0.0250F10
+G1Y2.2354F40
+X7.2340Y2.1822
+X7.2363Y2.1342
+X7.2401Y2.0915
+X7.2454Y2.0541
+X7.2487Y2.0374
+X7.2523Y2.0220
+X7.2563Y2.0080
+X7.2607Y1.9953
+X7.2655Y1.9838
+X7.2707Y1.9738
+X7.2762Y1.9650
+X7.2821Y1.9576
+X7.2907Y1.9483
+X7.2998Y1.9396
+X7.3094Y1.9314
+X7.3195Y1.9239
+X7.3301Y1.9170
+X7.3413Y1.9107
+X7.3530Y1.9050
+X7.3651Y1.8999
+X7.3779Y1.8954
+X7.3911Y1.8915
+X7.4048Y1.8882
+X7.4191Y1.8855
+X7.4339Y1.8834
+X7.4492Y1.8819
+X7.4650Y1.8810
+X7.4814Y1.8807
+X7.5740
+Y1.8160
+X6.5586
+Y1.8807
+X6.6478
+X6.6662Y1.8811
+X6.6840Y1.8822
+X6.7011Y1.8841
+X6.7176Y1.8868
+X6.7333Y1.8902
+X6.7484Y1.8944
+X6.7629Y1.8994
+X6.7767Y1.9051
+X6.7898Y1.9116
+X6.8022Y1.9189
+X6.8139Y1.9269
+X6.8250Y1.9357
+X6.8355Y1.9453
+X6.8452Y1.9556
+X6.8543Y1.9667
+X6.8627Y1.9785
+X6.8672Y1.9859
+X6.8713Y1.9944
+X6.8752Y2.0041
+X6.8788Y2.0149
+X6.8851Y2.0401
+X6.8902Y2.0699
+X6.8943Y2.1043
+X6.8971Y2.1434
+X6.8988Y2.1871
+X6.8994Y2.2354
+Y3.7663
+X6.8987Y3.8196
+X6.8964Y3.8676
+X6.8925Y3.9102
+X6.8872Y3.9476
+X6.8839Y3.9643
+X6.8803Y3.9797
+X6.8763Y3.9938
+X6.8719Y4.0065
+X6.8671Y4.0179
+X6.8620Y4.0280
+X6.8564Y4.0367
+X6.8505Y4.0442
+X6.8417Y4.0535
+X6.8324Y4.0622
+X6.8226Y4.0703
+X6.8123Y4.0778
+X6.8014Y4.0847
+X6.7900Y4.0910
+X6.7781Y4.0967
+X6.7657Y4.1018
+X6.7528Y4.1063
+X6.7394Y4.1103
+X6.7254Y4.1136
+X6.7109Y4.1163
+X6.6959Y4.1184
+X6.6804Y4.1199
+X6.6643Y4.1208
+X6.6478Y4.1211
+X6.5586
+Y4.1857
+X7.4219
+X7.5132Y4.1849
+X7.5983Y4.1823
+X7.6772Y4.1780
+X7.7498Y4.1720
+X7.7838Y4.1683
+X7.8163Y4.1642
+X7.8472Y4.1597
+X7.8766Y4.1548
+X7.9044Y4.1494
+X7.9307Y4.1436
+X7.9554Y4.1373
+X7.9785Y4.1307
+X8.0007Y4.1234
+X8.0225Y4.1155
+X8.0438Y4.1068
+X8.0647Y4.0974
+X8.0852Y4.0872
+X8.1053Y4.0764
+X8.1249Y4.0648
+X8.1441Y4.0525
+X8.1629Y4.0394
+X8.1813Y4.0257
+X8.1992Y4.0112
+X8.2168Y3.9960
+X8.2339Y3.9801
+X8.2505Y3.9634
+X8.2668Y3.9461
+X8.2826Y3.9280
+X8.2978Y3.9093
+X8.3119Y3.8902
+X8.3251Y3.8706
+X8.3373Y3.8506
+X8.3485Y3.8301
+X8.3588Y3.8092
+X8.3680Y3.7879
+X8.3763Y3.7661
+X8.3837Y3.7439
+X8.3900Y3.7212
+X8.3954Y3.6981
+X8.3998Y3.6745
+X8.4032Y3.6505
+X8.4056Y3.6261
+X8.4071Y3.6012
+X8.4076Y3.5758
+X8.4070Y3.5487
+X8.4053Y3.5221
+X8.4026Y3.4959
+X8.3987Y3.4702
+X8.3937Y3.4449
+X8.3875Y3.4201
+X8.3803Y3.3957
+X8.3720Y3.3718
+X8.3625Y3.3483
+X8.3519Y3.3253
+X8.3403Y3.3027
+X8.3275Y3.2806
+X8.3135Y3.2589
+X8.2985Y3.2377
+X8.2824Y3.2169
+X8.2651Y3.1966
+X8.2467Y3.1769
+X8.2271Y3.1579
+X8.2062Y3.1396
+X8.1842Y3.1221
+X8.1609Y3.1053
+X8.1363Y3.0893
+X8.1106Y3.0740
+X8.0836Y3.0594
+X8.0554Y3.0456
+X8.0260Y3.0325
+X7.9954Y3.0201
+X7.9635Y3.0085
+X7.9304Y2.9976
+X7.8961Y2.9875
+X7.8606Y2.9781
+X7.8239Y2.9694
+X8.3132Y2.2896
+X8.3544Y2.2335
+X8.3941Y2.1824
+X8.4324Y2.1361
+X8.4692Y2.0948
+X8.5045Y2.0583
+X8.5216Y2.0420
+X8.5383Y2.0268
+X8.5547Y2.0129
+X8.5707Y2.0002
+X8.5863Y1.9888
+X8.6016Y1.9785
+X8.6169Y1.9692
+X8.6328Y1.9602
+X8.6494Y1.9517
+X8.6664Y1.9436
+X8.6841Y1.9359
+X8.7023Y1.9287
+X8.7211Y1.9220
+X8.7405Y1.9156
+X8.7810Y1.9043
+X8.8237Y1.8947
+X8.8688Y1.8868
+X8.9161Y1.8807
+Y1.8160
+X8.2835
+X7.4814Y2.9240
+X7.4005Y2.9214
+X7.3363Y2.9205
+X7.2874Y2.9214
+X7.2332Y2.9240
+[End Mill (1/4")]
+G0
+G0Z0.2000
+[End Mill (1/4")]
+G0X8.9581Y1.8807
+G0
+G1Z-0.0250F10
+G1X9.0419F40
+X9.0628Y1.8813
+X9.0833Y1.8832
+X9.1036Y1.8863
+X9.1236Y1.8907
+X9.1434Y1.8964
+X9.1629Y1.9033
+X9.1820Y1.9115
+X9.2010Y1.9209
+X9.2144Y1.9283
+X9.2267Y1.9366
+X9.2379Y1.9458
+X9.2479Y1.9558
+X9.2569Y1.9667
+X9.2647Y1.9785
+X9.2714Y1.9912
+X9.2770Y2.0048
+X9.2817Y2.0206
+X9.2858Y2.0400
+X9.2892Y2.0632
+X9.2921Y2.0900
+X9.2943Y2.1204
+X9.2958Y2.1545
+X9.2968Y2.1923
+X9.2971Y2.2337
+Y3.7733
+X9.2964Y3.8270
+X9.2942Y3.8752
+X9.2907Y3.9180
+X9.2857Y3.9555
+X9.2827Y3.9722
+X9.2793Y3.9875
+X9.2756Y4.0015
+X9.2715Y4.0141
+X9.2671Y4.0254
+X9.2623Y4.0354
+X9.2572Y4.0439
+X9.2517Y4.0512
+X9.2435Y4.0596
+X9.2346Y4.0675
+X9.2251Y4.0749
+X9.2150Y4.0817
+X9.2041Y4.0880
+X9.1927Y4.0938
+X9.1805Y4.0990
+X9.1678Y4.1036
+X9.1543Y4.1077
+X9.1402Y4.1112
+X9.1255Y4.1142
+X9.1101Y4.1167
+X9.0940Y4.1186
+X9.0773Y4.1200
+X9.0419Y4.1211
+X8.9581
+Y4.1857
+X10.7843
+X10.8105Y3.6667
+X10.7423
+X10.7330Y3.7116
+X10.7235Y3.7529
+X10.7137Y3.7905
+X10.7037Y3.8244
+X10.6934Y3.8547
+X10.6829Y3.8813
+X10.6721Y3.9043
+X10.6611Y3.9236
+X10.6493Y3.9405
+X10.6361Y3.9565
+X10.6216Y3.9714
+X10.6058Y3.9852
+X10.5886Y3.9980
+X10.5701Y4.0098
+X10.5503Y4.0205
+X10.5291Y4.0302
+X10.5100Y4.0363
+X10.4875Y4.0417
+X10.4617Y4.0462
+X10.4326Y4.0499
+X10.4001Y4.0527
+X10.3643Y4.0548
+X10.3252Y4.0560
+X10.2827Y4.0564
+X9.6326
+Y3.1197
+X10.1534
+X10.2020Y3.1207
+X10.2463Y3.1235
+X10.2670Y3.1257
+X10.2865Y3.1283
+X10.3050Y3.1314
+X10.3225Y3.1350
+X10.3389Y3.1391
+X10.3542Y3.1436
+X10.3685Y3.1486
+X10.3818Y3.1541
+X10.3940Y3.1601
+X10.4051Y3.1665
+X10.4152Y3.1735
+X10.4243Y3.1809
+X10.4353Y3.1914
+X10.4457Y3.2029
+X10.4555Y3.2153
+X10.4647Y3.2287
+X10.4732Y3.2431
+X10.4811Y3.2584
+X10.4884Y3.2746
+X10.4950Y3.2918
+X10.5011Y3.3100
+X10.5065Y3.3291
+X10.5112Y3.3492
+X10.5154Y3.3703
+X10.5189Y3.3923
+X10.5218Y3.4152
+X10.5240Y3.4391
+X10.5256Y3.4640
+X10.5903
+Y2.6391
+X10.5256
+X10.5195Y2.6804
+X10.5134Y2.7179
+X10.5073Y2.7514
+X10.5012Y2.7811
+X10.4950Y2.8069
+X10.4889Y2.8288
+X10.4828Y2.8469
+X10.4767Y2.8611
+X10.4682Y2.8759
+X10.4585Y2.8900
+X10.4475Y2.9033
+X10.4352Y2.9157
+X10.4217Y2.9273
+X10.4069Y2.9381
+X10.3909Y2.9480
+X10.3736Y2.9572
+X10.3545Y2.9654
+X10.3330Y2.9725
+X10.3090Y2.9785
+X10.2827Y2.9834
+X10.2540Y2.9872
+X10.2229Y2.9900
+X10.1893Y2.9916
+X10.1534Y2.9921
+X9.6326
+Y2.2110
+X9.6335Y2.1400
+X9.6346Y2.1103
+X9.6361Y2.0845
+X9.6381Y2.0625
+X9.6405Y2.0444
+X9.6433Y2.0301
+X9.6466Y2.0196
+X9.6504Y2.0113
+X9.6549Y2.0034
+X9.6600Y1.9960
+X9.6658Y1.9890
+X9.6723Y1.9825
+X9.6794Y1.9764
+X9.6871Y1.9707
+X9.6955Y1.9654
+X9.7053Y1.9607
+X9.7169Y1.9566
+X9.7306Y1.9532
+X9.7462Y1.9504
+X9.7638Y1.9482
+X9.7833Y1.9466
+X9.8049Y1.9457
+X9.8283Y1.9453
+X10.2303
+X10.2788Y1.9458
+X10.3239Y1.9471
+X10.3655Y1.9493
+X10.4037Y1.9523
+X10.4385Y1.9563
+X10.4698Y1.9611
+X10.4977Y1.9667
+X10.5221Y1.9733
+X10.5447Y1.9811
+X10.5671Y1.9907
+X10.5893Y2.0019
+X10.6113Y2.0148
+X10.6330Y2.0294
+X10.6545Y2.0457
+X10.6758Y2.0637
+X10.6969Y2.0834
+X10.7241Y2.1122
+X10.7514Y2.1445
+X10.7789Y2.1801
+X10.8066Y2.2193
+X10.8344Y2.2618
+X10.8624Y2.3079
+X10.8905Y2.3573
+X10.9188Y2.4102
+X10.9887
+X10.7843Y1.8160
+X8.9581
+Y1.8807
+[End Mill (1/4")]
+G0
+G0Z0.2000
+[End Mill (1/4")]
+G0X11.1303
+G0
+G1Z-0.0250F10
+G1X11.2142F40
+X11.2322Y1.8810
+X11.2496Y1.8820
+X11.2664Y1.8837
+X11.2825Y1.8860
+X11.2981Y1.8890
+X11.3130Y1.8927
+X11.3272Y1.8971
+X11.3409Y1.9021
+X11.3539Y1.9078
+X11.3663Y1.9141
+X11.3780Y1.9212
+X11.3892Y1.9288
+X11.3996Y1.9372
+X11.4095Y1.9462
+X11.4188Y1.9559
+X11.4274Y1.9663
+X11.4325Y1.9739
+X11.4372Y1.9827
+X11.4416Y1.9928
+X11.4457Y2.0041
+X11.4495Y2.0166
+X11.4529Y2.0304
+X11.4588Y2.0616
+X11.4634Y2.0977
+X11.4667Y2.1387
+X11.4687Y2.1846
+X11.4693Y2.2354
+Y3.7663
+X11.4690Y3.8094
+X11.4679Y3.8488
+X11.4661Y3.8844
+X11.4636Y3.9162
+X11.4604Y3.9442
+X11.4565Y3.9685
+X11.4519Y3.9890
+X11.4466Y4.0057
+X11.4417Y4.0160
+X11.4356Y4.0260
+X11.4283Y4.0357
+X11.4200Y4.0450
+X11.4104Y4.0541
+X11.3997Y4.0627
+X11.3879Y4.0711
+X11.3750Y4.0791
+X11.3556Y4.0890
+X11.3361Y4.0975
+X11.3163Y4.1047
+X11.2963Y4.1106
+X11.2761Y4.1152
+X11.2557Y4.1184
+X11.2350Y4.1204
+X11.2142Y4.1211
+X11.1303
+Y4.1857
+X12.1404
+Y4.1211
+X12.0600
+X12.0395Y4.1204
+X12.0193Y4.1186
+X11.9991Y4.1154
+X11.9792Y4.1110
+X11.9594Y4.1054
+X11.9397Y4.0985
+X11.9203Y4.0903
+X11.9010Y4.0809
+X11.8879Y4.0734
+X11.8760Y4.0651
+X11.8650Y4.0560
+X11.8551Y4.0459
+X11.8462Y4.0350
+X11.8384Y4.0232
+X11.8316Y4.0105
+X11.8258Y3.9970
+X11.8209Y3.9812
+X11.8167Y3.9616
+X11.8130Y3.9383
+X11.8101Y3.9114
+X11.8078Y3.8807
+X11.8062Y3.8463
+X11.8052Y3.8081
+X11.8049Y3.7663
+Y3.0411
+X12.0443Y3.2630
+X12.1676Y3.3769
+X12.2781Y3.4809
+X12.3758Y3.5750
+X12.4606Y3.6593
+X12.5326Y3.7336
+X12.5638Y3.7671
+X12.5918Y3.7981
+X12.6166Y3.8266
+X12.6381Y3.8527
+X12.6565Y3.8763
+X12.6717Y3.8974
+X12.6827Y3.9146
+X12.6923Y3.9312
+X12.7004Y3.9473
+X12.7070Y3.9629
+X12.7122Y3.9779
+X12.7159Y3.9924
+X12.7181Y4.0063
+X12.7188Y4.0197
+X12.7183Y4.0296
+X12.7165Y4.0392
+X12.7137Y4.0485
+X12.7097Y4.0575
+X12.7045Y4.0662
+X12.6982Y4.0746
+X12.6907Y4.0827
+X12.6821Y4.0905
+X12.6722Y4.0977
+X12.6606Y4.1039
+X12.6475Y4.1091
+X12.6328Y4.1134
+X12.6165Y4.1168
+X12.5986Y4.1192
+X12.5791Y4.1206
+X12.5581Y4.1211
+X12.5039
+Y4.1857
+X13.3742
+Y4.1211
+X13.3366Y4.1191
+X13.3185Y4.1173
+X13.3008Y4.1150
+X13.2835Y4.1121
+X13.2667Y4.1086
+X13.2503Y4.1046
+X13.2344Y4.1001
+X13.2182Y4.0947
+X13.2012Y4.0882
+X13.1833Y4.0806
+X13.1645Y4.0719
+X13.1448Y4.0621
+X13.1243Y4.0511
+X13.0806Y4.0258
+X13.0572Y4.0110
+X13.0325Y3.9941
+X13.0065Y3.9751
+X12.9792Y3.9540
+X12.9506Y3.9307
+X12.9207Y3.9054
+X12.8894Y3.8780
+X12.8569Y3.8484
+X12.8203Y3.8129
+X12.7490Y3.7414
+X12.5021Y3.4902
+X12.1404Y3.1302
+X13.0142Y2.2617
+X13.0669Y2.2101
+X13.1177Y2.1627
+X13.1665Y2.1197
+X13.2134Y2.0810
+X13.2583Y2.0465
+X13.2800Y2.0309
+X13.3012Y2.0164
+X13.3219Y2.0029
+X13.3422Y1.9905
+X13.3619Y1.9792
+X13.3812Y1.9689
+X13.4192Y1.9505
+X13.4572Y1.9343
+X13.4952Y1.9201
+X13.5332Y1.9080
+X13.5712Y1.8980
+X13.6092Y1.8901
+X13.6472Y1.8844
+X13.6852Y1.8807
+Y1.8160
+X12.5581
+Y1.8807
+X12.5825Y1.8812
+X12.6052Y1.8828
+X12.6261Y1.8855
+X12.6452Y1.8892
+X12.6626Y1.8940
+X12.6781Y1.8998
+X12.6920Y1.9068
+X12.7040Y1.9148
+X12.7144Y1.9234
+X12.7235Y1.9323
+X12.7311Y1.9414
+X12.7374Y1.9508
+X12.7423Y1.9604
+X12.7458Y1.9703
+X12.7478Y1.9804
+X12.7485Y1.9908
+X12.7475Y2.0112
+X12.7444Y2.0305
+X12.7392Y2.0488
+X12.7319Y2.0659
+X12.7266Y2.0751
+X12.7189Y2.0861
+X12.7088Y2.0989
+X12.6963Y2.1135
+X12.6643Y2.1482
+X12.6227Y2.1900
+X11.8049Y2.9991
+Y2.2354
+X11.8052Y2.1923
+X11.8063Y2.1531
+X11.8080Y2.1176
+X11.8105Y2.0860
+X11.8137Y2.0582
+X11.8176Y2.0342
+X11.8222Y2.0141
+X11.8276Y1.9978
+X11.8325Y1.9870
+X11.8387Y1.9767
+X11.8461Y1.9667
+X11.8547Y1.9571
+X11.8644Y1.9479
+X11.8754Y1.9391
+X11.8876Y1.9307
+X11.9010Y1.9226
+X11.9199Y1.9128
+X11.9391Y1.9043
+X11.9586Y1.8971
+X11.9783Y1.8912
+X11.9983Y1.8866
+X12.0186Y1.8833
+X12.0392Y1.8813
+X12.0600Y1.8807
+X12.1404
+Y1.8160
+X11.1303
+Y1.8807
+[End Mill (1/4")]
+G0
+G0Z0.2000
+[End Mill (1/4")]
+G0X14.5016Y2.7387
+G0
+G1Z-0.0250F10
+G1X15.3159F40
+X14.9140Y3.6964
+X14.5016Y2.7387
+[End Mill (1/4")]
+G0
+G0Z0.2000
+[End Mill (1/4")]
+G0X14.4474Y2.6094
+G0
+G1Z-0.0250F10
+G1X14.2866Y2.2354F40
+X14.2727Y2.2020
+X14.2606Y2.1708
+X14.2504Y2.1417
+X14.2421Y2.1149
+X14.2356Y2.0902
+X14.2309Y2.0677
+X14.2281Y2.0474
+X14.2272Y2.0292
+X14.2280Y2.0159
+X14.2304Y2.0030
+X14.2344Y1.9904
+X14.2401Y1.9783
+X14.2473Y1.9666
+X14.2562Y1.9553
+X14.2667Y1.9445
+X14.2787Y1.9340
+X14.2857Y1.9290
+X14.2935Y1.9242
+X14.3023Y1.9196
+X14.3120Y1.9152
+X14.3342Y1.9072
+X14.3602Y1.9001
+X14.3900Y1.8939
+X14.4234Y1.8886
+X14.4606Y1.8842
+X14.5016Y1.8807
+Y1.8160
+X13.7554
+Y1.8807
+X13.7908Y1.8875
+X13.8231Y1.8948
+X13.8520Y1.9026
+X13.8777Y1.9108
+X13.9001Y1.9196
+X13.9192Y1.9288
+X13.9350Y1.9386
+X13.9417Y1.9437
+X13.9476Y1.9488
+X13.9588Y1.9600
+X13.9702Y1.9725
+X13.9817Y1.9864
+X13.9933Y2.0016
+X14.0052Y2.0182
+X14.0171Y2.0361
+X14.0415Y2.0760
+X14.0665Y2.1213
+X14.0921Y2.1720
+X14.1183Y2.2281
+X14.1451Y2.2896
+X14.9787Y4.2399
+X15.0398
+X15.8647Y2.2686
+X15.8893Y2.2118
+X15.9133Y2.1602
+X15.9368Y2.1139
+X15.9597Y2.0727
+X15.9820Y2.0367
+X15.9930Y2.0207
+X16.0038Y2.0060
+X16.0144Y1.9926
+X16.0249Y1.9805
+X16.0353Y1.9697
+X16.0455Y1.9602
+X16.0560Y1.9516
+X16.0669Y1.9435
+X16.0783Y1.9358
+X16.0902Y1.9287
+X16.1026Y1.9220
+X16.1155Y1.9158
+X16.1289Y1.9101
+X16.1428Y1.9049
+X16.1571Y1.9002
+X16.1720Y1.8960
+X16.2033Y1.8889
+X16.2366Y1.8838
+X16.2719Y1.8807
+Y1.8160
+X15.3369
+Y1.8807
+X15.3709Y1.8829
+X15.4019Y1.8863
+X15.4302Y1.8906
+X15.4555Y1.8960
+X15.4780Y1.9024
+X15.4976Y1.9098
+X15.5144Y1.9183
+X15.5217Y1.9230
+X15.5283Y1.9279
+X15.5399Y1.9382
+X15.5501Y1.9491
+X15.5586Y1.9605
+X15.5656Y1.9724
+X15.5711Y1.9849
+X15.5750Y1.9980
+X15.5773Y2.0116
+X15.5781Y2.0257
+X15.5770Y2.0463
+X15.5737Y2.0697
+X15.5682Y2.0959
+X15.5606Y2.1249
+X15.5508Y2.1567
+X15.5387Y2.1912
+X15.5245Y2.2285
+X15.5082Y2.2686
+X15.3649Y2.6094
+X14.4474
+[End Mill (1/4")]
+G0
+G0Z0.2000
+[End Mill (1/4")]
+G0X17.5000Y0.0000
+G0
+G1Z-0.0250F10
+G3X18.0000Y0.5000I0.0000J0.5000F40
+G1Y5.5000
+G3X17.5000Y6.0000I-0.5000J0.0000
+G1X0.5000
+G3X0.0000Y5.5000I0.0000J-0.5000
+G1Y0.5000
+G3X0.5000Y0.0000I0.5000J0.0000
+G1X17.5000
+[End Mill (1/4")]
+G0
+G0Z0.2000
+G0Z0.8000
+M5
+G53Z0
+M2
+`;
+
+        let scene, camera, renderer, controls;
+        let gcodeData = [];
+        let toolPath = [];
+        let traversePath = [];
+        let toolMarker;
+        let isPlaying = false;
+        let currentPosition = 0;
+        let playSpeed = 50;
+        let toolSize = 5;
+        let animationId;
+
+        // Current position tracking
+        let currentX = 0, currentY = 0, currentZ = 0;
+
+        function init() {
+            // Scene setup
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0f0f0f);
+
+            // Camera setup
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(50, 50, 50);
+            camera.lookAt(0, 0, 0);
+
+            // Renderer setup
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(document.getElementById('viewer').clientWidth, document.getElementById('viewer').clientHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            document.getElementById('viewer').appendChild(renderer.domElement);
+            
+            // Add this after renderer is created in init()
+            renderer.domElement.addEventListener('mousemove', function(event) {
+                const rect = renderer.domElement.getBoundingClientRect();
+                const mouse = new THREE.Vector2(
+                    ((event.clientX - rect.left) / rect.width) * 2 - 1,
+                    -((event.clientY - rect.top) / rect.height) * 2 + 1
+                );
+            
+                // Project mouse to a plane at Z=0 (XY plane)
+                const raycaster = new THREE.Raycaster();
+                raycaster.setFromCamera(mouse, camera);
+            
+                // Plane: normal up Y axis, through origin
+                const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+                const intersect = new THREE.Vector3();
+                raycaster.ray.intersectPlane(plane, intersect);
+            
+                // Show coordinates
+                document.getElementById('mouse-coords').textContent =
+                    `X: ${intersect.x.toFixed(3)}, Y: ${(-intersect.z).toFixed(3)}, Z: ${intersect.y.toFixed(3)}`;
+            });
+
+            
+
+            // Basic orbit controls (simplified)
+            setupControls();
+
+            // Grid
+            const gridHelper = new THREE.GridHelper(200, 20, 0x444444, 0x222222);
+            scene.add(gridHelper);
+
+            // Axes helper
+            const axesHelper = new THREE.AxesHelper(20);
+            scene.add(axesHelper);
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(50, 50, 50);
+            directionalLight.castShadow = true;
+            scene.add(directionalLight);
+
+            // Tool marker
+            createToolMarker();
+
+            // Handle window resize
+            window.addEventListener('resize', onWindowResize);
+
+            animate();
+
+            // After initializing the scene, load embedded G-code by default
+            if (!window.gcodeLoadedFromFile) {
+                parseGcode(embeddedGcode);
+            }
+
+            
+        }
+
+        function setupControls() {
+            let isMouseDown = false;
+            let mouseX = 0, mouseY = 0;
+            let isRightMouseDown = false;
+
+            renderer.domElement.addEventListener('mousedown', (event) => {
+                if (event.button === 0) { // Left mouse
+                    isMouseDown = true;
+                } else if (event.button === 2) { // Right mouse
+                    isRightMouseDown = true;
+                }
+                mouseX = event.clientX;
+                mouseY = event.clientY;
+            });
+
+            renderer.domElement.addEventListener('mouseup', () => {
+                isMouseDown = false;
+                isRightMouseDown = false;
+            });
+
+            renderer.domElement.addEventListener('mousemove', (event) => {
+                if (!isMouseDown && !isRightMouseDown) return;
+
+                const deltaX = event.clientX - mouseX;
+                const deltaY = event.clientY - mouseY;
+
+                if (isMouseDown) {
+                    // Rotate camera around target
+                    const spherical = new THREE.Spherical();
+                    spherical.setFromVector3(camera.position);
+                    spherical.theta -= deltaX * 0.01;
+                    spherical.phi += deltaY * 0.01;
+                    spherical.phi = Math.max(0.1, Math.min(Math.PI - 0.1, spherical.phi));
+                    camera.position.setFromSpherical(spherical);
+                    camera.lookAt(0, 0, 0);
+                } else if (isRightMouseDown) {
+                    // Pan camera
+                    const panSpeed = 0.1;
+                    camera.position.x -= deltaX * panSpeed;
+                    camera.position.y += deltaY * panSpeed;
+                }
+
+                mouseX = event.clientX;
+                mouseY = event.clientY;
+            });
+
+            renderer.domElement.addEventListener('wheel', (event) => {
+                const zoomSpeed = 0.1;
+                const direction = event.deltaY > 0 ? 1 : -1;
+                camera.position.multiplyScalar(1 + direction * zoomSpeed);
+            });
+
+            renderer.domElement.addEventListener('contextmenu', (event) => {
+                event.preventDefault();
+            });
+        }
+
+        function createToolMarker() {
+            const geometry = new THREE.SphereGeometry(toolSize / 10);
+            const material = new THREE.MeshBasicMaterial({ 
+                color: 0xff4444,
+                transparent: true,
+                opacity: 0.8
+            });
+            toolMarker = new THREE.Mesh(geometry, material);
+            toolMarker.visible = false;
+            scene.add(toolMarker);
+        }
+
+        function loadFile() {
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                alert('Please select a G-code file');
+                return;
+            }
+
+            showLoading(true);
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    window.gcodeLoadedFromFile = true; // Mark that a file was loaded
+                    parseGcode(e.target.result);
+                    showLoading(false);
+                } catch (error) {
+                    alert('Error parsing G-code: ' + error.message);
+                    showLoading(false);
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function showLoading(show) {
+            let loading = document.getElementById('loading');
+            if (show) {
+                if (!loading) {
+                    loading = document.createElement('div');
+                    loading.id = 'loading';
+                    loading.className = 'loading';
+                    loading.innerHTML = '<div class="spinner"></div>Processing G-code...';
+                    document.getElementById('viewer').appendChild(loading);
+                }
+            } else {
+                if (loading) {
+                    loading.remove();
+                }
+            }
+        }
+
+        function parseGcode(content) {
+            gcodeData = [];
+            toolPath = [];
+            traversePath = [];
+            currentX = 0;
+            currentY = 0;
+            currentZ = 0;
+
+            const lines = content.split(/[\r\n]+/);
+            let commandCount = 0;
+
+            for (let line of lines) {
+                line = line.trim().toUpperCase();
+                if (line.length === 0 || line.startsWith(';') || line.startsWith('(') || line.startsWith('%')) continue;
+
+                // Remove inline comments
+                const commentIndex = line.indexOf(';');
+                if (commentIndex !== -1) {
+                    line = line.substring(0, commentIndex).trim();
+                }
+                const parenIndex = line.indexOf('(');
+                if (parenIndex !== -1) {
+                    line = line.substring(0, parenIndex).trim();
+                }
+
+                if (line.length === 0) continue;
+
+                const command = parseGcodeLine(line);
+                if (command) {
+                    gcodeData.push(command);
+                    commandCount++;
+                }
+            }
+
+            console.log(`Parsed ${commandCount} commands from ${lines.length} lines`);
+            updateStats(lines.length, commandCount);
+            visualizeGcode();
+            
+            // Automatically set to top view and zoom to extents after loading
+            setTimeout(() => {
+                zoomExtents();
+                viewFromTop();
+            }, 100);
+            
+            // Enable controls
+            document.getElementById('playButton').disabled = false;
+            document.getElementById('resetButton').disabled = false;
+        }
+
+        function parseGcodeLine(line) {
+            const command = { line: line };
+            
+            // More robust parsing - handle multiple formats
+            const matches = line.match(/([A-Z])(-?\d*\.?\d+)/g);
+            if (!matches) return null;
+
+            for (let match of matches) {
+                const letter = match.charAt(0);
+                const value = parseFloat(match.substring(1));
+                
+                if (!isNaN(value)) {
+                    command[letter] = value;
+                }
+            }
+
+            return command;
+        }
+
+        function visualizeGcode() {
+            // Clear existing paths
+            scene.children = scene.children.filter(child => 
+                !(child.userData && (child.userData.isToolPath || child.userData.isTraversePath))
+            );
+
+            let x = 0, y = 0, z = 0;
+            const toolPoints = [];
+            const traversePoints = [];
+            let currentFeedMode = 0; // Track current motion mode
+
+            for (let command of gcodeData) {
+                const prevX = x, prevY = y, prevZ = z;
+
+                // Update position - handle missing coordinates by keeping current position
+                if (command.X !== undefined) x = command.X;
+                if (command.Y !== undefined) y = command.Y;
+                if (command.Z !== undefined) z = command.Z;
+
+                // Update motion mode if specified
+                if (command.G !== undefined) {
+                    if (command.G === 0 || command.G === 1 || command.G === 2 || command.G === 3) {
+                        currentFeedMode = command.G;
+                    }
+                }
+
+                // Only create motion if there's actually movement
+                const hasMovement = (x !== prevX || y !== prevY || z !== prevZ);
+                if (!hasMovement) continue;
+
+                if (currentFeedMode === 0) { // Rapid move
+                    traversePoints.push(new THREE.Vector3(prevX, prevZ, -prevY));
+                    traversePoints.push(new THREE.Vector3(x, z, -y));
+                } else if (currentFeedMode === 1) { // Linear interpolation
+                    toolPoints.push(new THREE.Vector3(prevX, prevZ, -prevY));
+                    toolPoints.push(new THREE.Vector3(x, z, -y));
+                } else if (currentFeedMode === 2 || currentFeedMode === 3) { // Circular interpolation
+                    const i = command.I !== undefined ? command.I : 0;
+                    const j = command.J !== undefined ? command.J : 0;
+                    
+                    // Handle R format for arcs (alternative to I,J)
+                    if (command.R !== undefined && i === 0 && j === 0) {
+                        // R format - calculate I,J from radius
+                        const dx = x - prevX;
+                        const dy = y - prevY;
+                        const distance = Math.sqrt(dx * dx + dy * dy);
+                        const radius = Math.abs(command.R);
+                        
+                        if (distance > 0 && radius >= distance / 2) {
+                            const midX = (prevX + x) / 2;
+                            const midY = (prevY + y) / 2;
+                            const h = Math.sqrt(radius * radius - (distance / 2) * (distance / 2));
+                            
+                            // Choose which side of the chord based on direction and radius sign
+                            const perpX = -dy / distance;
+                            const perpY = dx / distance;
+                            const sign = (command.R > 0) ? 1 : -1;
+                            const ccwSign = (currentFeedMode === 3) ? 1 : -1;
+                            
+                            const centerX = midX + sign * ccwSign * h * perpX;
+                            const centerY = midY + sign * ccwSign * h * perpY;
+                            
+                            const arcI = centerX - prevX;
+                            const arcJ = centerY - prevY;
+                            
+                            const arcPoints = generateArc(prevX, prevY, prevZ, x, y, z, arcI, arcJ, currentFeedMode === 3);
+                            for (let i = 0; i < arcPoints.length - 1; i++) {
+                                toolPoints.push(arcPoints[i]);
+                                toolPoints.push(arcPoints[i + 1]);
+                            }
+                        }
+                    } else if (i !== 0 || j !== 0) {
+                        // I,J format
+                        const arcPoints = generateArc(prevX, prevY, prevZ, x, y, z, i, j, currentFeedMode === 3);
+                        for (let i = 0; i < arcPoints.length - 1; i++) {
+                            toolPoints.push(arcPoints[i]);
+                            toolPoints.push(arcPoints[i + 1]);
+                        }
+                    }
+                }
+            }
+
+            // Create tool path
+            if (toolPoints.length > 0) {
+                const toolGeometry = new THREE.BufferGeometry().setFromPoints(toolPoints);
+                const toolMaterial = new THREE.LineBasicMaterial({ color: 0x00ff00, linewidth: 2 });
+                const toolLine = new THREE.LineSegments(toolGeometry, toolMaterial);
+                toolLine.userData.isToolPath = true;
+                scene.add(toolLine);
+                toolPath = toolPoints;
+            }
+console.log("toolPath length:", toolPath.length);
+
+            // Create traverse path
+            if (traversePoints.length > 0) {
+                const traverseGeometry = new THREE.BufferGeometry().setFromPoints(traversePoints);
+                const traverseMaterial = new THREE.LineBasicMaterial({ 
+                    color: 0xff0000, 
+                    linewidth: 1, 
+                    opacity: 0.5, 
+                    transparent: true 
+                });
+                const traverseLine = new THREE.LineSegments(traverseGeometry, traverseMaterial);
+                traverseLine.userData.isTraversePath = true;
+                scene.add(traverseLine);
+                traversePath = traversePoints;
+            }
+
+            console.log(`Generated ${toolPoints.length / 2} tool moves, ${traversePoints.length / 2} traverse moves`);
+            zoomExtents();
+        }
+
+        function generateArc(x1, y1, z1, x2, y2, z2, i, j, ccw) {
+            const points = [];
+            const centerX = x1 + i;
+            const centerY = y1 + j;
+            
+            // Calculate radius from center offset
+            const radius = Math.sqrt(i * i + j * j);
+            
+            // Verify the end point is on the circle (within tolerance)
+            const endRadius = Math.sqrt((x2 - centerX) * (x2 - centerX) + (y2 - centerY) * (y2 - centerY));
+            if (Math.abs(radius - endRadius) > 0.001) {
+                console.warn('Arc endpoint not on circle - radius mismatch:', radius, endRadius);
+            }
+            
+            const startAngle = Math.atan2(y1 - centerY, x1 - centerX);
+            let endAngle = Math.atan2(y2 - centerY, x2 - centerX);
+            
+            // Handle angle wrapping for proper arc direction
+            if (ccw) {
+                // Counter-clockwise (G03)
+                while (endAngle <= startAngle) {
+                    endAngle += 2 * Math.PI;
+                }
+            } else {
+                // Clockwise (G02)
+                while (endAngle >= startAngle) {
+                    endAngle -= 2 * Math.PI;
+                }
+            }
+            
+            const totalAngle = Math.abs(endAngle - startAngle);
+            const segments = Math.max(8, Math.ceil(totalAngle * 10)); // More segments for larger arcs
+            const deltaAngle = (endAngle - startAngle) / segments;
+            
+            let angle = startAngle;
+            for (let seg = 0; seg <= segments; seg++) {
+                const x = centerX + radius * Math.cos(angle);
+                const y = centerY + radius * Math.sin(angle);
+                // Interpolate Z coordinate
+                const t = seg / segments;
+                const z = z1 + (z2 - z1) * t;
+                points.push(new THREE.Vector3(x, z, -y));
+                angle += deltaAngle;
+            }
+            
+            return points;
+        }
+
+        function updateStats(lineCount, commandCount) {
+            document.getElementById('lineCount').textContent = lineCount;
+            document.getElementById('commandCount').textContent = commandCount;
+
+            // Calculate bounds and job size
+            if (toolPath.length > 0) {
+                const box = new THREE.Box3().setFromPoints(toolPath);
+                const size = box.getSize(new THREE.Vector3());
+                document.getElementById('bounds').textContent =
+                    `${size.x.toFixed(1)} × ${size.z.toFixed(1)} × ${size.y.toFixed(1)}`;
+
+                // Show job overall size (X, Y, Z)
+                const min = box.min;
+                const max = box.max;
+                document.getElementById('jobSize').textContent =
+                    `X: ${min.x.toFixed(2)} to ${max.x.toFixed(2)} (${size.x.toFixed(2)}) | ` +
+                    `Y: ${(-max.z).toFixed(2)} to ${(-min.z).toFixed(2)} (${(size.z).toFixed(2)}) | ` +
+                    `Z: ${min.y.toFixed(2)} to ${max.y.toFixed(2)} (${size.y.toFixed(2)})`;
+            } else {
+                document.getElementById('bounds').textContent = '-';
+                document.getElementById('jobSize').textContent = '-';
+            }
+        }
+
+        function togglePlay() {
+            isPlaying = !isPlaying;
+            const button = document.getElementById('playButton');
+            
+            if (isPlaying) {
+                button.textContent = 'Pause';
+                toolMarker.visible = true;
+                playAnimation();
+            } else {
+                button.textContent = 'Play';
+                if (animationId) {
+                    cancelAnimationFrame(animationId);
+                }
+            }
+        }
+
+        function resetPlay() {
+            isPlaying = false;
+            currentPosition = 0;
+            toolMarker.visible = false;
+            document.getElementById('playButton').textContent = 'Play';
+            document.getElementById('progress-bar').style.width = '0%';
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+        }
+
+        function playAnimation() {
+            if (!isPlaying || currentPosition >= toolPath.length) {
+                if (currentPosition >= toolPath.length) {
+                    resetPlay();
+                }
+                return;
+            }
+
+            const point = toolPath[currentPosition];
+            if (point) {
+                toolMarker.position.copy(point);
+                
+                const progress = (currentPosition / toolPath.length) * 100;
+                document.getElementById('progress-bar').style.width = progress + '%';
+            }
+
+            currentPosition += Math.max(1, Math.floor(playSpeed / 10));
+            
+            setTimeout(() => {
+                animationId = requestAnimationFrame(playAnimation);
+            }, 100 - playSpeed);
+        }
+
+        function updateSpeed(value) {
+            playSpeed = value;
+            document.getElementById('speedValue').textContent = value;
+        }
+
+        function updateToolSize(value) {
+            toolSize = value;
+            document.getElementById('sizeValue').textContent = value;
+            
+            if (toolMarker) {
+                toolMarker.scale.setScalar(value / 5);
+            }
+        }
+
+        function toggleTraverse() {
+            const showTraverse = document.getElementById('showTraverse').checked;
+            scene.children.forEach(child => {
+                if (child.userData && child.userData.isTraversePath) {
+                    child.visible = showTraverse;
+                }
+            });
+        }
+
+        function zoomExtents() {
+            if (toolPath.length === 0) return;
+
+            const box = new THREE.Box3().setFromPoints(toolPath);
+            const center = box.getCenter(new THREE.Vector3());
+            const size = box.getSize(new THREE.Vector3());
+            
+            const maxDim = Math.max(size.x, size.y, size.z);
+            const distance = maxDim * 2;
+            
+            camera.position.set(center.x + distance, center.y + distance, center.z + distance);
+            camera.lookAt(center);
+        }
+
+        function viewFromTop() { 
+            if (toolPath.length === 0) {
+                // Default top view if no G-code loaded
+                camera.position.set(0, 100, 0);
+                camera.lookAt(0, 0, 0);
+                return;
+            }
+            
+
+            // Calculate the center and bounds of the toolpath
+            const box = new THREE.Box3().setFromPoints(toolPath);
+            const center = box.getCenter(new THREE.Vector3());
+            const size = box.getSize(new THREE.Vector3());
+            
+            // Position camera directly above the center
+            const maxDim = Math.max(size.x, size.z); // Use X and Z for top view
+            const distance = maxDim * 1.5; // Distance to see the entire part
+            
+            camera.position.set(center.x, center.y + distance, center.z);
+            camera.lookAt(center);
+        }
+
+        function onWindowResize() {
+            const container = document.getElementById('viewer');
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            renderer.render(scene, camera);
+        }
+
+        // Check for command line parameter (file parameter in URL)
+        function checkUrlParameter() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const fileName = urlParams.get('file');
+            if (fileName) {
+                // In a real implementation, you would fetch the file
+                console.log('File parameter detected:', fileName);
+            }
+        }
+
+        // Initialize the application
+        init();
+        checkUrlParameter();
+    </script>
+</body>
+</html>}

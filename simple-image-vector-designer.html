@@ -1,0 +1,3778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bao-CAD</title>
+    <style>
+        :root {
+            --bg-top: #f5efe2;
+            --bg-bottom: #d8e6e0;
+            --panel: rgba(255, 252, 246, 0.94);
+            --panel-strong: #fff9f0;
+            --line: #c8bba5;
+            --text: #24323a;
+            --muted: #637179;
+            --accent: #0c7c6f;
+            --accent-strong: #09584f;
+            --accent-soft: #d8f0ec;
+            --danger: #a84632;
+            --shadow: 0 18px 40px rgba(36, 50, 58, 0.12);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            min-height: 100%;
+            font-family: Aptos, "Segoe UI Variable", Bahnschrift, "Trebuchet MS", sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(circle at top left, rgba(255, 255, 255, 0.8), transparent 28%),
+                radial-gradient(circle at bottom right, rgba(12, 124, 111, 0.12), transparent 26%),
+                linear-gradient(155deg, var(--bg-top), var(--bg-bottom));
+        }
+
+        body {
+            display: grid;
+            grid-template-rows: auto 1fr;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem 1.25rem;
+            background: rgba(255, 249, 240, 0.7);
+            backdrop-filter: blur(18px);
+            border-bottom: 1px solid rgba(200, 187, 165, 0.7);
+        }
+
+        .title-block h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            letter-spacing: 0.02em;
+        }
+
+        .title-block p {
+            margin: 0.2rem 0 0;
+            color: var(--muted);
+            font-size: 0.92rem;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.55rem;
+            justify-content: flex-end;
+        }
+
+        .app-layout {
+            display: grid;
+            grid-template-columns: 350px minmax(0, 1fr) 320px;
+            gap: 1rem;
+            padding: 1rem;
+            min-height: 0;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid rgba(200, 187, 165, 0.72);
+            border-radius: 22px;
+            box-shadow: var(--shadow);
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem 1rem 0.75rem;
+            border-bottom: 1px solid rgba(200, 187, 165, 0.5);
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+        }
+
+        .panel-header h2 {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        .panel-body {
+            padding: 1rem;
+            overflow: auto;
+            min-height: 0;
+        }
+
+        .section {
+            margin-bottom: 1rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px dashed rgba(200, 187, 165, 0.7);
+        }
+
+        .section:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+            margin-bottom: 0;
+        }
+
+        .section h3 {
+            margin: 0 0 0.75rem;
+            font-size: 0.9rem;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .tool-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.55rem;
+        }
+
+        .button,
+        .ghost-button,
+        .danger-button {
+            border: none;
+            border-radius: 12px;
+            padding: 0.72rem 0.95rem;
+            font: inherit;
+            cursor: pointer;
+            transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease;
+        }
+
+        .button {
+            background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+            color: white;
+            box-shadow: 0 10px 24px rgba(12, 124, 111, 0.22);
+        }
+
+        .button:hover,
+        .ghost-button:hover,
+        .danger-button:hover {
+            transform: translateY(-1px);
+        }
+
+        .ghost-button {
+            background: var(--panel-strong);
+            color: var(--text);
+            border: 1px solid rgba(200, 187, 165, 0.8);
+        }
+
+        .danger-button {
+            background: rgba(168, 70, 50, 0.1);
+            color: var(--danger);
+            border: 1px solid rgba(168, 70, 50, 0.25);
+        }
+
+        .ghost-button.active {
+            background: var(--accent-soft);
+            border-color: var(--accent);
+            color: var(--accent-strong);
+        }
+
+        .row,
+        .form-grid {
+            display: grid;
+            gap: 0.65rem;
+        }
+
+        .row.two,
+        .form-grid.two {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .form-grid.three {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        label {
+            display: grid;
+            gap: 0.35rem;
+            font-size: 0.83rem;
+            color: var(--muted);
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            border-radius: 12px;
+            border: 1px solid rgba(200, 187, 165, 0.95);
+            padding: 0.72rem 0.8rem;
+            font: inherit;
+            color: var(--text);
+            background: rgba(255, 255, 255, 0.75);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 86px;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: 2px solid rgba(12, 124, 111, 0.14);
+            border-color: rgba(12, 124, 111, 0.65);
+        }
+
+        .checkbox {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            font-size: 0.9rem;
+            color: var(--text);
+        }
+
+        .checkbox input {
+            width: auto;
+            margin: 0;
+        }
+
+        .canvas-shell {
+            position: relative;
+            overflow: hidden;
+            min-height: 620px;
+            background:
+                radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.7), transparent 24%),
+                linear-gradient(180deg, rgba(236, 245, 242, 0.95), rgba(228, 236, 230, 0.95));
+        }
+
+        #designSurface {
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: grab;
+            touch-action: none;
+        }
+
+        #designSurface.dragging,
+        #designSurface.panning {
+            cursor: grabbing;
+        }
+
+        #designSurface.snap-active {
+            cursor: crosshair;
+        }
+
+        #designSurface.over-center {
+            cursor: move;
+        }
+
+        .canvas-overlay {
+            position: absolute;
+            left: 1rem;
+            right: 1rem;
+            pointer-events: none;
+            display: flex;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .canvas-top {
+            top: 1rem;
+        }
+
+        .canvas-bottom {
+            bottom: 1rem;
+            align-items: flex-end;
+        }
+
+        .pill {
+            pointer-events: auto;
+            background: rgba(255, 249, 240, 0.86);
+            border: 1px solid rgba(200, 187, 165, 0.88);
+            backdrop-filter: blur(12px);
+            border-radius: 999px;
+            padding: 0.45rem 0.8rem;
+            font-size: 0.82rem;
+            color: var(--text);
+            box-shadow: 0 8px 24px rgba(36, 50, 58, 0.1);
+        }
+
+        .pill.rectangular {
+            border-radius: 12px;
+            padding: 0.5rem 0.9rem;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 0.85rem;
+            letter-spacing: 0.02em;
+        }
+
+        .zoom-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+            pointer-events: auto;
+        }
+
+        .zoom-stack button {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            border: none;
+            background: rgba(12, 124, 111, 0.9);
+            color: white;
+            font: inherit;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+
+        .object-list {
+            display: grid;
+            gap: 0.55rem;
+        }
+
+        .object-item {
+            border: 1px solid rgba(200, 187, 165, 0.9);
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 14px;
+            padding: 0.75rem;
+            cursor: pointer;
+            transition: border-color 120ms ease, transform 120ms ease, background 120ms ease;
+        }
+
+        .object-item:hover {
+            transform: translateY(-1px);
+            border-color: rgba(12, 124, 111, 0.5);
+        }
+
+        .object-item.selected {
+            background: var(--accent-soft);
+            border-color: var(--accent);
+        }
+
+        .object-title {
+            display: flex;
+            justify-content: space-between;
+            gap: 0.5rem;
+            font-size: 0.92rem;
+            font-weight: 700;
+        }
+
+        .object-meta {
+            margin-top: 0.3rem;
+            font-size: 0.8rem;
+            color: var(--muted);
+        }
+
+        .status-text {
+            margin-top: 0.5rem;
+            font-size: 0.84rem;
+            color: var(--muted);
+        }
+
+        .hint {
+            margin-top: 0.5rem;
+            font-size: 0.8rem;
+            color: var(--muted);
+            line-height: 1.45;
+        }
+
+        .empty-state {
+            border: 1px dashed rgba(200, 187, 165, 1);
+            border-radius: 16px;
+            padding: 1rem;
+            text-align: center;
+            color: var(--muted);
+            background: rgba(255, 255, 255, 0.45);
+        }
+
+        .swatch {
+            width: 22px;
+            height: 22px;
+            border-radius: 6px;
+            border: 1px solid rgba(36, 50, 58, 0.2);
+        }
+
+        .inline-tools {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.55rem;
+        }
+
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.55rem;
+            font-size: 0.84rem;
+        }
+
+        .metric-grid div {
+            padding: 0.6rem 0.7rem;
+            background: rgba(255, 255, 255, 0.55);
+            border: 1px solid rgba(200, 187, 165, 0.7);
+            border-radius: 12px;
+        }
+
+        .metric-grid strong {
+            display: block;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--muted);
+            margin-bottom: 0.2rem;
+        }
+
+        @media (max-width: 1280px) {
+            .app-layout {
+                grid-template-columns: 320px minmax(0, 1fr);
+            }
+
+            .panel.inspector {
+                grid-column: 1 / -1;
+            }
+        }
+
+        @media (max-width: 920px) {
+            .app-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .canvas-shell {
+                min-height: 520px;
+            }
+
+            .topbar {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .actions {
+                width: 100%;
+                justify-content: flex-start;
+            }
+        }
+
+        /* Settings Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 1rem;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 200ms ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal-dialog {
+            background: var(--panel);
+            border: 2px solid rgba(200, 187, 165, 0.8);
+            border-radius: 22px;
+            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.25);
+            max-width: 720px;
+            width: 100%;
+            max-height: 85vh;
+            display: flex;
+            flex-direction: column;
+            transform: scale(0.95);
+            transition: transform 200ms ease;
+        }
+
+        .modal-overlay.active .modal-dialog {
+            transform: scale(1);
+        }
+
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid rgba(200, 187, 165, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .modal-header h2 {
+            margin: 0;
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.8rem;
+            cursor: pointer;
+            color: var(--muted);
+            padding: 0;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            transition: background 120ms ease, color 120ms ease;
+        }
+
+        .modal-close:hover {
+            background: rgba(200, 187, 165, 0.2);
+            color: var(--text);
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .settings-section {
+            margin-bottom: 2rem;
+        }
+
+        .settings-section:last-child {
+            margin-bottom: 0;
+        }
+
+        .settings-section h3 {
+            margin: 0 0 1rem 0;
+            font-size: 1rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--accent);
+        }
+
+        .settings-grid {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .settings-grid.two {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        @media (max-width: 640px) {
+            .settings-grid.two {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="title-block">
+            <h1>Bao-CAD</h1>
+            <p>Create sized shapes, place images, add text, and export local SVG, PNG, or JSON scenes.</p>
+        </div>
+        <div class="actions">
+            <button class="ghost-button" type="button" id="settingsBtn" title="Settings">⚙ Settings</button>
+            <button class="ghost-button" type="button" id="newSceneBtn">New Scene</button>
+            <button class="ghost-button" type="button" id="loadSceneBtn">Load JSON</button>
+            <button class="ghost-button" type="button" id="addImageBtn">Add Image</button>
+            <button class="button" type="button" id="saveSceneBtn">Save JSON</button>
+            <button class="button" type="button" id="exportSvgBtn">Export SVG</button>
+            <button class="button" type="button" id="exportDxfBtn">Export DXF</button>
+            <button class="button" type="button" id="exportPngBtn">Export PNG</button>
+            <input type="file" id="sceneFileInput" accept="application/json,.json" hidden>
+            <input type="file" id="imageFileInput" accept="image/*" hidden>
+            <input type="file" id="fontFileInput" accept=".ttf,.otf" hidden>
+        </div>
+    </header>
+
+    <main class="app-layout">
+        <section class="panel">
+            <div class="panel-header">
+                <h2>Creator</h2>
+                <span class="pill" id="unitsBadge">Units: mm</span>
+            </div>
+            <div class="panel-body">
+                <div class="section">
+                    <h3>Canvas</h3>
+                    <div class="form-grid two">
+                        <label>
+                            Canvas Width
+                            <input type="number" id="docWidth" min="1" step="1" value="1200">
+                        </label>
+                        <label>
+                            Canvas Height
+                            <input type="number" id="docHeight" min="1" step="1" value="800">
+                        </label>
+                    </div>
+                    <div class="form-grid two" style="margin-top: 0.65rem;">
+                        <label>
+                            Units
+                            <select id="docUnits">
+                                <option value="mm">mm</option>
+                                <option value="inch">inch</option>
+                                <option value="px">px</option>
+                            </select>
+                        </label>
+                        <label class="checkbox" style="align-self: end;">
+                            <input type="checkbox" id="showGrid" checked>
+                            Show grid
+                        </label>
+                    </div>
+                    <div class="form-grid two" style="margin-top: 0.65rem;">
+                        <label>
+                            Grid Size
+                            <input type="number" id="gridSize" min="1" step="1" value="25">
+                        </label>
+                        <label class="checkbox" style="align-self: end;">
+                            <input type="checkbox" id="snapToGrid">
+                            Snap moves to grid
+                        </label>
+                    </div>
+                    <div class="hint">Shapes are positioned from their center. Drag selected objects in the canvas or edit exact numbers in the inspector.</div>
+                </div>
+
+                <div class="section">
+                    <h3>New Object</h3>
+                    <div class="tool-grid">
+                        <button class="ghost-button" type="button" data-shape="rectangle">Rectangle</button>
+                        <button class="ghost-button" type="button" data-shape="triangle">Triangle</button>
+                        <button class="ghost-button" type="button" data-shape="polygon">Polygon</button>
+                        <button class="ghost-button" type="button" data-shape="circle">Circle</button>
+                        <button class="ghost-button" type="button" data-shape="oval">Oval</button>
+                        <button class="ghost-button" type="button" data-shape="star">Star</button>
+                        <button class="ghost-button" type="button" data-shape="polyline">Polyline</button>
+                        <button class="ghost-button" type="button" data-shape="text">Text</button>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h3>Default Inputs</h3>
+                    <div class="form-grid two">
+                        <label>
+                            X
+                            <input type="number" id="defaultX" step="1" value="200">
+                        </label>
+                        <label>
+                            Y
+                            <input type="number" id="defaultY" step="1" value="180">
+                        </label>
+                    </div>
+                    <div class="form-grid two" style="margin-top: 0.65rem;">
+                        <label>
+                            Width / Diameter
+                            <input type="number" id="defaultWidth" min="1" step="1" value="180">
+                        </label>
+                        <label>
+                            Height
+                            <input type="number" id="defaultHeight" min="1" step="1" value="120">
+                        </label>
+                    </div>
+                    <div class="form-grid three" style="margin-top: 0.65rem;">
+                        <label>
+                            Sides
+                            <input type="number" id="defaultSides" min="3" max="24" step="1" value="6">
+                        </label>
+                        <label>
+                            Star Points
+                            <input type="number" id="defaultPoints" min="3" max="24" step="1" value="5">
+                        </label>
+                        <label>
+                            Font Size
+                            <input type="number" id="defaultFontSize" min="6" step="1" value="72">
+                        </label>
+                    </div>
+                    <label style="margin-top: 0.65rem; display: block;">
+                        Polyline Points
+                        <textarea id="defaultPolyline">0,0
+120,0
+160,60
+40,120</textarea>
+                    </label>
+                    <label style="margin-top: 0.65rem; display: block;">
+                        Text Content
+                        <input type="text" id="defaultText" value="CUT PART 01">
+                    </label>
+                    <label class="checkbox" style="margin-top: 0.65rem;">
+                        <input type="checkbox" id="defaultAutoClose" checked>
+                        Auto-close new polylines
+                    </label>
+                </div>
+
+                <div class="section">
+                    <h3>Scene Metrics</h3>
+                    <div class="metric-grid">
+                        <div><strong>Objects</strong><span id="metricObjectCount">0</span></div>
+                        <div><strong>Selected</strong><span id="metricSelected">None</span></div>
+                        <div><strong>Canvas</strong><span id="metricCanvas">1200 × 800</span></div>
+                        <div><strong>Zoom</strong><span id="metricZoom">100%</span></div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h3>Object List</h3>
+                    <div id="objectList" class="object-list"></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <h2>Canvas</h2>
+                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                    <span class="pill rectangular" id="pointerReadout">X: 0, Y: 0</span>
+                    <span class="pill" id="statusPill">Ready</span>
+                </div>
+            </div>
+            <div class="canvas-shell">
+                <svg id="designSurface" viewBox="0 0 1200 800" aria-label="Design surface"></svg>
+                <div class="canvas-overlay canvas-top">
+                    <div class="zoom-stack">
+                        <button type="button" id="zoomInBtn" title="Zoom in">+</button>
+                        <button type="button" id="zoomOutBtn" title="Zoom out">−</button>
+                        <button type="button" id="fitViewBtn" title="Fit to canvas">⌂</button>
+                        <button type="button" id="extentViewBtn" title="Zoom to all objects">◉</button>
+                    </div>
+                </div>
+                <div class="canvas-overlay canvas-bottom">
+                    <div class="pill">Wheel to zoom. Drag background to pan. Drag selected object to move.</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel inspector">
+            <div class="panel-header">
+                <h2>Inspector</h2>
+                <span class="pill" id="inspectorType">Nothing selected</span>
+            </div>
+            <div class="panel-body" id="inspectorPanel">
+                <div class="empty-state">Select an object to edit its exact size, style, text, and ordering.</div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Settings Modal -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal-dialog" role="dialog" aria-labelledby="settingsTitle">
+            <div class="modal-header">
+                <h2 id="settingsTitle">Settings & Preferences</h2>
+                <button class="modal-close" type="button" id="closeSettingsBtn" aria-label="Close settings">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="settings-section">
+                    <h3>Default Canvas</h3>
+                    <div class="settings-grid two">
+                        <label>
+                            Default Width
+                            <input type="number" id="settingsDefaultWidth" min="1" step="1" value="1200">
+                        </label>
+                        <label>
+                            Default Height
+                            <input type="number" id="settingsDefaultHeight" min="1" step="1" value="800">
+                        </label>
+                        <label>
+                            Default Units
+                            <select id="settingsDefaultUnits">
+                                <option value="mm">Millimeters (mm)</option>
+                                <option value="cm">Centimeters (cm)</option>
+                                <option value="in">Inches (in)</option>
+                                <option value="px">Pixels (px)</option>
+                            </select>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <h3>Grid Settings</h3>
+                    <div class="settings-grid">
+                        <label>
+                            Default Grid Size
+                            <input type="number" id="settingsDefaultGridSize" min="1" step="1" value="25">
+                        </label>
+                        <label class="checkbox">
+                            <input type="checkbox" id="settingsShowGridDefault" checked>
+                            Show grid on startup
+                        </label>
+                        <label class="checkbox">
+                            <input type="checkbox" id="settingsSnapToGridDefault">
+                            Snap to grid by default
+                        </label>
+                        <label>
+                            Grid Opacity
+                            <input type="range" id="settingsDefaultGridOpacity" min="0.05" max="0.9" step="0.05" value="0.3" style="width: 100%;">
+                            <span class="hint" style="display: block; margin-top: 0.25rem;">Adjust grid line darkness (applies immediately)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <h3>Default Shape Properties</h3>
+                    <div class="settings-grid two">
+                        <label>
+                            Default Fill Color
+                            <input type="color" id="settingsDefaultFill" value="#d2ebe5">
+                        </label>
+                        <label>
+                            Default Stroke Color
+                            <input type="color" id="settingsDefaultStroke" value="#20353a">
+                        </label>
+                        <label>
+                            Default Stroke Width
+                            <input type="number" id="settingsDefaultStrokeWidth" min="0" step="0.5" value="2">
+                        </label>
+                        <label class="checkbox">
+                            <input type="checkbox" id="settingsAutoClosePolylines" checked>
+                            Auto-close polylines by default
+                        </label>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <h3>UI Preferences</h3>
+                    <div class="settings-grid">
+                        <label class="checkbox">
+                            <input type="checkbox" id="settingsRememberCanvasSize" checked>
+                            Remember canvas size between sessions
+                        </label>
+                    </div>
+                    <p class="hint" style="margin-top: 1rem;">Settings are automatically saved to your browser's local storage.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const svgNs = 'http://www.w3.org/2000/svg';
+
+        const state = {
+            document: {
+                width: 1200,
+                height: 800,
+                units: 'mm',
+                gridSize: 25,
+                showGrid: true,
+                snapToGrid: false,
+                gridOpacity: 0.3
+            },
+            previousUnits: 'mm',
+            camera: {
+                scale: 1,
+                x: 0,
+                y: 0
+            },
+            objects: [],
+            selectedId: null,
+            pointer: { x: 0, y: 0 },
+            drag: {
+                mode: null,
+                targetId: null,
+                resizeHandle: null,
+                startClientX: 0,
+                startClientY: 0,
+                startWorldX: 0,
+                startWorldY: 0,
+                startPanX: 0,
+                startPanY: 0,
+                startWidth: 0,
+                startHeight: 0,
+                startRadius: 0,
+                startRadiusX: 0,
+                startRadiusY: 0,
+                startOuterRadius: 0,
+                startInnerRadius: 0
+            },
+            drawingMode: null,
+            drawingPoints: [],
+            hoveredCenterId: null,
+            pendingShape: null,  // Shape type waiting to be drag-created
+            counters: {
+                rectangle: 1,
+                triangle: 1,
+                polygon: 1,
+                circle: 1,
+                oval: 1,
+                star: 1,
+                polyline: 1,
+                text: 1,
+                vectorText: 1,
+                vectorPath: 1,
+                image: 1
+            }
+        };
+
+        const els = {
+            designSurface: document.getElementById('designSurface'),
+            objectList: document.getElementById('objectList'),
+            inspectorPanel: document.getElementById('inspectorPanel'),
+            inspectorType: document.getElementById('inspectorType'),
+            statusPill: document.getElementById('statusPill'),
+            pointerReadout: document.getElementById('pointerReadout'),
+            metricObjectCount: document.getElementById('metricObjectCount'),
+            metricSelected: document.getElementById('metricSelected'),
+            metricCanvas: document.getElementById('metricCanvas'),
+            metricZoom: document.getElementById('metricZoom'),
+            unitsBadge: document.getElementById('unitsBadge'),
+            docWidth: document.getElementById('docWidth'),
+            docHeight: document.getElementById('docHeight'),
+            docUnits: document.getElementById('docUnits'),
+            gridSize: document.getElementById('gridSize'),
+            showGrid: document.getElementById('showGrid'),
+            snapToGrid: document.getElementById('snapToGrid'),
+            defaultX: document.getElementById('defaultX'),
+            defaultY: document.getElementById('defaultY'),
+            defaultWidth: document.getElementById('defaultWidth'),
+            defaultHeight: document.getElementById('defaultHeight'),
+            defaultSides: document.getElementById('defaultSides'),
+            defaultPoints: document.getElementById('defaultPoints'),
+            defaultFontSize: document.getElementById('defaultFontSize'),
+            defaultPolyline: document.getElementById('defaultPolyline'),
+            defaultText: document.getElementById('defaultText'),
+            defaultAutoClose: document.getElementById('defaultAutoClose'),
+            sceneFileInput: document.getElementById('sceneFileInput'),
+            imageFileInput: document.getElementById('imageFileInput'),
+            fontFileInput: document.getElementById('fontFileInput'),
+            // Settings modal
+            settingsModal: document.getElementById('settingsModal'),
+            settingsBtn: document.getElementById('settingsBtn'),
+            closeSettingsBtn: document.getElementById('closeSettingsBtn'),
+            settingsDefaultWidth: document.getElementById('settingsDefaultWidth'),
+            settingsDefaultHeight: document.getElementById('settingsDefaultHeight'),
+            settingsDefaultUnits: document.getElementById('settingsDefaultUnits'),
+            settingsDefaultGridSize: document.getElementById('settingsDefaultGridSize'),
+            settingsShowGridDefault: document.getElementById('settingsShowGridDefault'),
+            settingsSnapToGridDefault: document.getElementById('settingsSnapToGridDefault'),
+            settingsDefaultGridOpacity: document.getElementById('settingsDefaultGridOpacity'),
+            settingsDefaultFill: document.getElementById('settingsDefaultFill'),
+            settingsDefaultStroke: document.getElementById('settingsDefaultStroke'),
+            settingsDefaultStrokeWidth: document.getElementById('settingsDefaultStrokeWidth'),
+            settingsAutoClosePolylines: document.getElementById('settingsAutoClosePolylines'),
+            settingsRememberCanvasSize: document.getElementById('settingsRememberCanvasSize')
+        };
+
+        const strokeFont = {
+            'A': [[[0,1],[0.5,0],[1,1]], [[0.2,0.58],[0.8,0.58]]],
+            'B': [[[0,0],[0,1]], [[0,0],[0.72,0],[0.88,0.16],[0.88,0.36],[0.72,0.5],[0,0.5]], [[0,0.5],[0.76,0.5],[0.92,0.66],[0.92,0.86],[0.76,1],[0,1]]],
+            'C': [[[0.92,0.1],[0.72,0],[0.24,0],[0,0.26],[0,0.74],[0.24,1],[0.72,1],[0.92,0.9]]],
+            'D': [[[0,0],[0,1]], [[0,0],[0.66,0],[0.98,0.28],[0.98,0.72],[0.66,1],[0,1]]],
+            'E': [[[0.92,0],[0,0],[0,1],[0.92,1]], [[0,0.5],[0.68,0.5]]],
+            'F': [[[0,0],[0,1]], [[0,0],[0.92,0]], [[0,0.5],[0.68,0.5]]],
+            'G': [[[0.94,0.18],[0.74,0],[0.24,0],[0,0.26],[0,0.74],[0.24,1],[0.74,1],[0.94,0.82],[0.94,0.58],[0.56,0.58]]],
+            'H': [[[0,0],[0,1]], [[1,0],[1,1]], [[0,0.5],[1,0.5]]],
+            'I': [[[0.5,0],[0.5,1]], [[0.16,0],[0.84,0]], [[0.16,1],[0.84,1]]],
+            'J': [[[0.92,0],[0.92,0.74],[0.72,1],[0.34,1],[0.08,0.8]]],
+            'K': [[[0,0],[0,1]], [[0.94,0],[0,0.56],[0.94,1]]],
+            'L': [[[0,0],[0,1],[0.92,1]]],
+            'M': [[[0,1],[0,0],[0.5,0.54],[1,0],[1,1]]],
+            'N': [[[0,1],[0,0],[1,1],[1,0]]],
+            'O': [[[0.24,0],[0.76,0],[1,0.24],[1,0.76],[0.76,1],[0.24,1],[0,0.76],[0,0.24],[0.24,0]]],
+            'P': [[[0,1],[0,0],[0.7,0],[0.94,0.2],[0.94,0.44],[0.7,0.64],[0,0.64]]],
+            'Q': [[[0.24,0],[0.76,0],[1,0.24],[1,0.76],[0.76,1],[0.24,1],[0,0.76],[0,0.24],[0.24,0]], [[0.62,0.66],[1.02,1.06]]],
+            'R': [[[0,1],[0,0],[0.7,0],[0.94,0.2],[0.94,0.44],[0.7,0.64],[0,0.64]], [[0.48,0.64],[1,1]]],
+            'S': [[[0.92,0.1],[0.72,0],[0.24,0],[0.08,0.18],[0.08,0.4],[0.24,0.52],[0.76,0.52],[0.92,0.66],[0.92,0.86],[0.76,1],[0.2,1],[0,0.88]]],
+            'T': [[[0.5,0],[0.5,1]], [[0.06,0],[0.94,0]]],
+            'U': [[[0,0],[0,0.78],[0.24,1],[0.76,1],[1,0.78],[1,0]]],
+            'V': [[[0,0],[0.5,1],[1,0]]],
+            'W': [[[0,0],[0.22,1],[0.5,0.42],[0.78,1],[1,0]]],
+            'X': [[[0,0],[1,1]], [[1,0],[0,1]]],
+            'Y': [[[0,0],[0.5,0.52],[1,0]], [[0.5,0.52],[0.5,1]]],
+            'Z': [[[0,0],[1,0],[0,1],[1,1]]],
+            '0': [[[0.26,0],[0.74,0],[1,0.24],[1,0.76],[0.74,1],[0.26,1],[0,0.76],[0,0.24],[0.26,0]], [[0.2,0.82],[0.8,0.18]]],
+            '1': [[[0.48,0.14],[0.66,0],[0.66,1]], [[0.34,1],[0.9,1]]],
+            '2': [[[0.12,0.24],[0.28,0],[0.78,0],[0.96,0.2],[0.96,0.38],[0.1,1],[0.96,1]]],
+            '3': [[[0.12,0.12],[0.3,0],[0.78,0],[0.96,0.18],[0.96,0.38],[0.72,0.52],[0.96,0.66],[0.96,0.86],[0.78,1],[0.28,1],[0.12,0.88]]],
+            '4': [[[0.82,0],[0.82,1]], [[0.82,0],[0.08,0.62],[1,0.62]]],
+            '5': [[[0.92,0],[0.2,0],[0.12,0.46],[0.72,0.46],[0.92,0.64],[0.92,0.86],[0.76,1],[0.24,1],[0.08,0.88]]],
+            '6': [[[0.88,0.12],[0.7,0],[0.28,0],[0.08,0.22],[0.08,0.82],[0.28,1],[0.7,1],[0.9,0.8],[0.9,0.6],[0.7,0.42],[0.08,0.42]]],
+            '7': [[[0.08,0],[0.96,0],[0.36,1]]],
+            '8': [[[0.26,0],[0.74,0],[0.94,0.2],[0.94,0.38],[0.74,0.54],[0.26,0.54],[0.06,0.38],[0.06,0.2],[0.26,0]], [[0.26,0.54],[0.74,0.54],[0.94,0.7],[0.94,0.86],[0.74,1],[0.26,1],[0.06,0.86],[0.06,0.7],[0.26,0.54]]],
+            '9': [[[0.92,0.58],[0.3,0.58],[0.1,0.38],[0.1,0.18],[0.3,0],[0.72,0],[0.92,0.18],[0.92,0.78],[0.72,1],[0.3,1],[0.12,0.88]]],
+            '-': [[[0.12,0.5],[0.88,0.5]]],
+            '_': [[[0.06,1],[0.94,1]]],
+            '.': [[[0.44,0.92],[0.56,0.92]]],
+            ',': [[[0.52,0.9],[0.4,1.08]]],
+            '/': [[[0.14,1],[0.86,0]]],
+            ':': [[[0.48,0.26],[0.52,0.26]], [[0.48,0.8],[0.52,0.8]]],
+            '(': [[[0.7,0],[0.42,0.24],[0.32,0.5],[0.42,0.76],[0.7,1]]],
+            ')': [[[0.3,0],[0.58,0.24],[0.68,0.5],[0.58,0.76],[0.3,1]]],
+            '+': [[[0.5,0.18],[0.5,0.82]], [[0.18,0.5],[0.82,0.5]]],
+            ' ': []
+        };
+
+        function init() {
+            loadSettings();
+            bindEvents();
+            render();
+            fitCanvas();
+        }
+
+        function loadSettings() {
+            try {
+                const saved = localStorage.getItem('bao-cad-settings');
+                if (saved) {
+                    const settings = JSON.parse(saved);
+                    
+                    // Canvas settings - only load if rememberCanvasSize is true
+                    const rememberSize = settings.rememberCanvasSize !== false; // default true
+                    if (rememberSize) {
+                        if (settings.width) {
+                            state.document.width = settings.width;
+                            els.docWidth.value = settings.width;
+                        }
+                        if (settings.height) {
+                            state.document.height = settings.height;
+                            els.docHeight.value = settings.height;
+                        }
+                    }
+                    
+                    if (settings.units) {
+                        state.document.units = settings.units;
+                        state.previousUnits = settings.units;
+                        els.docUnits.value = settings.units;
+                    }
+                    if (settings.gridSize) {
+                        state.document.gridSize = settings.gridSize;
+                        els.gridSize.value = settings.gridSize;
+                    }
+                    if (typeof settings.showGrid === 'boolean') {
+                        state.document.showGrid = settings.showGrid;
+                        els.showGrid.checked = settings.showGrid;
+                    }
+                    if (typeof settings.snapToGrid === 'boolean') {
+                        state.document.snapToGrid = settings.snapToGrid;
+                        els.snapToGrid.checked = settings.snapToGrid;
+                    }
+                    if (typeof settings.gridOpacity === 'number') {
+                        state.document.gridOpacity = settings.gridOpacity;
+                        els.settingsDefaultGridOpacity.value = settings.gridOpacity;
+                    }
+                    if (typeof settings.autoClose === 'boolean') {
+                        els.defaultAutoClose.checked = settings.autoClose;
+                    }
+                    
+                    // Load user preferences
+                    loadUserPreferences(settings);
+                }
+            } catch (e) {
+                console.warn('Could not load settings:', e);
+            }
+        }
+
+        function loadUserPreferences(settings) {
+            // Default canvas
+            if (settings.defaultWidth) els.settingsDefaultWidth.value = settings.defaultWidth;
+            if (settings.defaultHeight) els.settingsDefaultHeight.value = settings.defaultHeight;
+            if (settings.defaultUnits) els.settingsDefaultUnits.value = settings.defaultUnits;
+            
+            // Grid defaults
+            if (settings.defaultGridSize) els.settingsDefaultGridSize.value = settings.defaultGridSize;
+            if (typeof settings.showGridDefault === 'boolean') els.settingsShowGridDefault.checked = settings.showGridDefault;
+            if (typeof settings.snapToGridDefault === 'boolean') els.settingsSnapToGridDefault.checked = settings.snapToGridDefault;
+            // Grid opacity is controlled by the settings slider (serves as both current and default)
+            if (typeof settings.gridOpacity === 'number') els.settingsDefaultGridOpacity.value = settings.gridOpacity;
+            
+            // Shape defaults
+            if (settings.defaultFill) els.settingsDefaultFill.value = settings.defaultFill;
+            if (settings.defaultStroke) els.settingsDefaultStroke.value = settings.defaultStroke;
+            if (typeof settings.defaultStrokeWidth === 'number') els.settingsDefaultStrokeWidth.value = settings.defaultStrokeWidth;
+            if (typeof settings.autoClosePolylines === 'boolean') els.settingsAutoClosePolylines.checked = settings.autoClosePolylines;
+            
+            // UI preferences
+            if (typeof settings.rememberCanvasSize === 'boolean') els.settingsRememberCanvasSize.checked = settings.rememberCanvasSize;
+        }
+
+        function saveSettings() {
+            try {
+                const settings = {
+                    width: state.document.width,
+                    height: state.document.height,
+                    units: state.document.units,
+                    gridSize: state.document.gridSize,
+                    showGrid: state.document.showGrid,
+                    snapToGrid: state.document.snapToGrid,
+                    gridOpacity: state.document.gridOpacity,
+                    autoClose: els.defaultAutoClose.checked,
+                    // User preferences from settings modal
+                    defaultWidth: Number(els.settingsDefaultWidth.value),
+                    defaultHeight: Number(els.settingsDefaultHeight.value),
+                    defaultUnits: els.settingsDefaultUnits.value,
+                    defaultGridSize: Number(els.settingsDefaultGridSize.value),
+                    showGridDefault: els.settingsShowGridDefault.checked,
+                    snapToGridDefault: els.settingsSnapToGridDefault.checked,
+                    defaultFill: els.settingsDefaultFill.value,
+                    defaultStroke: els.settingsDefaultStroke.value,
+                    defaultStrokeWidth: Number(els.settingsDefaultStrokeWidth.value),
+                    autoClosePolylines: els.settingsAutoClosePolylines.checked,
+                    rememberCanvasSize: els.settingsRememberCanvasSize.checked,
+                    lastSaved: Date.now()
+                };
+                localStorage.setItem('bao-cad-settings', JSON.stringify(settings));
+            } catch (e) {
+                console.warn('Could not save settings:', e);
+            }
+        }
+
+        function openSettingsModal() {
+            els.settingsModal.classList.add('active');
+        }
+
+        function closeSettingsModal() {
+            els.settingsModal.classList.remove('active');
+            saveSettings();
+        }
+
+        function bindEvents() {
+            document.querySelectorAll('[data-shape]').forEach((button) => {
+                button.addEventListener('click', (event) => {
+                    if (button.dataset.shape === 'polyline') {
+                        togglePolylineDrawingMode(event);
+                    } else {
+                        exitDrawingMode();
+                        // Set pending shape for drag-to-create
+                        state.pendingShape = button.dataset.shape;
+                        setStatus(`Click and drag on canvas to create ${button.dataset.shape}`);
+                        els.designSurface.style.cursor = 'crosshair';
+                    }
+                });
+            });
+
+            document.getElementById('newSceneBtn').addEventListener('click', createNewScene);
+            document.getElementById('loadSceneBtn').addEventListener('click', () => els.sceneFileInput.click());
+            document.getElementById('addImageBtn').addEventListener('click', () => els.imageFileInput.click());
+            document.getElementById('saveSceneBtn').addEventListener('click', saveScene);
+            document.getElementById('exportSvgBtn').addEventListener('click', exportSvg);
+            document.getElementById('exportDxfBtn').addEventListener('click', exportDxf);
+            document.getElementById('exportPngBtn').addEventListener('click', exportPng);
+            document.getElementById('zoomInBtn').addEventListener('click', () => zoomBy(1.15));
+            document.getElementById('zoomOutBtn').addEventListener('click', () => zoomBy(1 / 1.15));
+            document.getElementById('fitViewBtn').addEventListener('click', fitCanvas);
+            document.getElementById('extentViewBtn').addEventListener('click', zoomToExtent);
+
+            // Settings modal
+            els.settingsBtn.addEventListener('click', openSettingsModal);
+            els.closeSettingsBtn.addEventListener('click', closeSettingsModal);
+            els.settingsModal.addEventListener('click', (e) => {
+                if (e.target === els.settingsModal) closeSettingsModal();
+            });
+
+            // Save settings when any settings input changes
+            [els.settingsDefaultWidth, els.settingsDefaultHeight, els.settingsDefaultUnits,
+             els.settingsDefaultGridSize, els.settingsShowGridDefault, els.settingsSnapToGridDefault,
+             els.settingsDefaultFill, els.settingsDefaultStroke,
+             els.settingsDefaultStrokeWidth, els.settingsAutoClosePolylines, els.settingsRememberCanvasSize
+            ].forEach((input) => {
+                input.addEventListener('change', saveSettings);
+            });
+
+            // Grid opacity controls current document state AND saves as default
+            els.settingsDefaultGridOpacity.addEventListener('input', () => {
+                state.document.gridOpacity = parseFloat(els.settingsDefaultGridOpacity.value) || 0.3;
+                render();
+                saveSettings();
+            });
+
+            [els.docWidth, els.docHeight, els.docUnits, els.gridSize, els.showGrid, els.snapToGrid].forEach((input) => {
+                input.addEventListener('input', applyDocumentInputs);
+                input.addEventListener('change', applyDocumentInputs);
+            });
+
+            els.defaultAutoClose.addEventListener('change', saveSettings);
+
+            els.sceneFileInput.addEventListener('change', loadSceneFromFile);
+            els.imageFileInput.addEventListener('change', loadImageFromFile);
+            els.fontFileInput.addEventListener('change', handleFontFileSelect);
+
+            els.designSurface.addEventListener('pointerdown', handlePointerDown);
+            window.addEventListener('pointermove', handlePointerMove);
+            window.addEventListener('pointerup', handlePointerUp);
+            els.designSurface.addEventListener('wheel', handleWheel, { passive: false });
+            els.designSurface.addEventListener('contextmenu', handleRightClick);
+
+            window.addEventListener('keydown', (event) => {
+                if ((event.key === 'Delete' || event.key === 'Backspace') && state.selectedId) {
+                    const activeTag = document.activeElement?.tagName;
+                    if (activeTag !== 'INPUT' && activeTag !== 'TEXTAREA' && activeTag !== 'SELECT') {
+                        deleteSelected();
+                    }
+                }
+                if (event.key === 'Escape') {
+                    if (state.drawingMode) {
+                        exitDrawingMode();
+                        render();
+                    } else if (state.pendingShape) {
+                        state.pendingShape = null;
+                        els.designSurface.style.cursor = '';
+                        setStatus('Shape creation cancelled');
+                        render();
+                    } else if (state.selectedId) {
+                        state.selectedId = null;
+                        setStatus('Selection cleared');
+                        render();
+                    }
+                }
+                if (event.key === 'Enter' && state.drawingMode === 'polyline' && state.drawingPoints.length >= 2) {
+                    completePolylineDrawing(event.ctrlKey);
+                }
+                if (event.key === '0' && event.ctrlKey && state.selectedId) {
+                    const activeTag = document.activeElement?.tagName;
+                    if (activeTag !== 'INPUT' && activeTag !== 'TEXTAREA' && activeTag !== 'SELECT') {
+                        const object = state.objects.find((entry) => entry.id === state.selectedId);
+                        if (object && !object.locked) {
+                            object.x = state.document.width / 2;
+                            object.y = state.document.height / 2;
+                            normalizeObject(object);
+                            setStatus('Shape centered on canvas');
+                            render();
+                        }
+                    }
+                }
+            });
+        }
+
+        function applyDocumentInputs() {
+            const newUnits = els.docUnits.value || 'mm';
+            const unitsChanged = state.previousUnits !== newUnits;
+            const oldWidth = state.document.width;
+            const oldHeight = state.document.height;
+            
+            state.document.width = clampNumber(els.docWidth.value, 1, 50000, 1200);
+            state.document.height = clampNumber(els.docHeight.value, 1, 50000, 800);
+            state.document.units = newUnits;
+            
+            const sizeChanged = (oldWidth !== state.document.width) || (oldHeight !== state.document.height);
+            
+            // Auto-adjust grid size when units change
+            if (unitsChanged) {
+                const suggestedGrid = suggestGridSize(state.document.width, state.document.units);
+                state.document.gridSize = suggestedGrid;
+                els.gridSize.value = suggestedGrid;
+                state.previousUnits = newUnits;
+            } else {
+                state.document.gridSize = clampNumber(els.gridSize.value, 1, 5000, 25);
+            }
+            
+            state.document.showGrid = els.showGrid.checked;
+            state.document.snapToGrid = els.snapToGrid.checked;
+            saveSettings();
+            
+            // Auto-fit camera when canvas dimensions change
+            if (sizeChanged) {
+                fitCanvas();
+            } else {
+                render();
+            }
+        }
+        
+        function suggestGridSize(width, units) {
+            // Calculate reasonable grid size based on canvas width and units
+            // Target: 20-50 grid divisions across width
+            let gridSize;
+            
+            if (units === 'px') {
+                // For pixels, use 25-50px grid
+                gridSize = Math.max(25, Math.round(width / 40));
+            } else if (units === 'inch') {
+                // For inches, use 0.25-2 inch grid
+                gridSize = Math.max(0.25, Math.round((width / 30) * 4) / 4); // Round to nearest 0.25
+            } else if (units === 'mm') {
+                // For mm, use 5-20mm grid
+                gridSize = Math.max(5, Math.round(width / 40));
+            } else {
+                // Default fallback
+                gridSize = Math.max(1, Math.round(width / 40));
+            }
+            
+            return gridSize;
+        }
+
+        function createNewScene() {
+            if (!confirm('Clear the current scene and start a new one?')) {
+                return;
+            }
+
+            state.objects = [];
+            state.selectedId = null;
+            state.counters = {
+                rectangle: 1,
+                triangle: 1,
+                polygon: 1,
+                circle: 1,
+                oval: 1,
+                star: 1,
+                polyline: 1,
+                text: 1,
+                vectorText: 1,
+                vectorPath: 1,
+                image: 1
+            };
+            
+            // Reset canvas to default settings from preferences
+            state.document.width = Number(els.settingsDefaultWidth.value) || 1200;
+            state.document.height = Number(els.settingsDefaultHeight.value) || 800;
+            state.document.units = els.settingsDefaultUnits.value || 'mm';
+            state.document.gridSize = Number(els.settingsDefaultGridSize.value) || 25;
+            state.document.showGrid = els.settingsShowGridDefault.checked;
+            state.document.snapToGrid = els.settingsSnapToGridDefault.checked;
+            state.document.gridOpacity = Number(els.settingsDefaultGridOpacity.value) || 0.3;
+            state.previousUnits = state.document.units;
+            
+            setStatus('New scene');
+            render();
+            fitCanvas();
+        }
+
+        function addShape(type) {
+            const object = buildObject(type);
+            state.objects.push(object);
+            state.selectedId = object.id;
+            setStatus(`${object.name} added`);
+            render();
+        }
+
+        function createShapeWithSize(type, x, y, width, height) {
+            // Get default colors from settings
+            const defaultFill = els.settingsDefaultFill.value || '#9ed7cb';
+            const defaultStroke = els.settingsDefaultStroke.value || '#20353a';
+            const defaultStrokeWidth = Number(els.settingsDefaultStrokeWidth.value) || 2;
+            
+            const base = {
+                id: `obj-${crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`}`,
+                type,
+                name: `${capitalize(type)} ${state.counters[type] ?? 1}`,
+                x,
+                y,
+                rotation: 0,
+                stroke: defaultStroke,
+                strokeWidth: defaultStrokeWidth,
+                fill: type === 'polyline' || type === 'text' || type === 'vectorText' ? 'none' : defaultFill,
+                opacity: 1,
+                locked: false
+            };
+
+            state.counters[type] = (state.counters[type] ?? 1) + 1;
+
+            let object;
+            if (type === 'rectangle') {
+                object = { ...base, width, height, cornerRadius: 0 };
+            } else if (type === 'triangle') {
+                object = { ...base, width, height };
+            } else if (type === 'polygon') {
+                const sides = clampNumber(els.defaultSides.value, 3, 24, 6);
+                object = { ...base, radius: Math.max(width, height) / 2, sides };
+            } else if (type === 'circle') {
+                object = { ...base, radius: Math.max(width, height) / 2 };
+            } else if (type === 'oval') {
+                object = { ...base, radiusX: width / 2, radiusY: height / 2 };
+            } else if (type === 'star') {
+                const points = clampNumber(els.defaultPoints.value, 3, 24, 5);
+                const outerRadius = Math.max(width, height) / 2;
+                object = { ...base, outerRadius, innerRadius: Math.max(outerRadius * 0.22, outerRadius / 4), points };
+            } else if (type === 'text') {
+                const fontSize = Math.max(6, numberFromInput(els.defaultFontSize, 72));
+                object = {
+                    ...base,
+                    fill: defaultStroke,
+                    stroke: 'none',
+                    text: els.defaultText.value || 'TEXT',
+                    fontSize,
+                    fontFamily: 'Bahnschrift, Aptos, sans-serif',
+                    fontWeight: 600,
+                    letterSpacing: 0,
+                    textAnchor: 'middle'
+                };
+            } else {
+                object = base;
+            }
+
+            state.objects.push(object);
+            state.selectedId = object.id;
+            render();
+        }
+
+        function buildObject(type) {
+            const x = numberFromInput(els.defaultX, 200);
+            const y = numberFromInput(els.defaultY, 180);
+            const width = Math.max(1, numberFromInput(els.defaultWidth, 180));
+            const height = Math.max(1, numberFromInput(els.defaultHeight, 120));
+            const sides = clampNumber(els.defaultSides.value, 3, 24, 6);
+            const points = clampNumber(els.defaultPoints.value, 3, 24, 5);
+            const fontSize = Math.max(6, numberFromInput(els.defaultFontSize, 72));
+            
+            // Get default colors from settings
+            const defaultFill = els.settingsDefaultFill.value || '#9ed7cb';
+            const defaultStroke = els.settingsDefaultStroke.value || '#20353a';
+            const defaultStrokeWidth = Number(els.settingsDefaultStrokeWidth.value) || 2;
+            const autoClosePolylines = els.settingsAutoClosePolylines.checked;
+            
+            const base = {
+                id: `obj-${crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`}`,
+                type,
+                name: `${capitalize(type)} ${state.counters[type] ?? 1}`,
+                x,
+                y,
+                rotation: 0,
+                stroke: defaultStroke,
+                strokeWidth: defaultStrokeWidth,
+                fill: type === 'polyline' || type === 'text' || type === 'vectorText' ? 'none' : defaultFill,
+                opacity: 1,
+                locked: false
+            };
+
+            state.counters[type] = (state.counters[type] ?? 1) + 1;
+
+            if (type === 'rectangle') {
+                return { ...base, width, height, cornerRadius: 0 };
+            }
+
+            if (type === 'triangle') {
+                return { ...base, width, height };
+            }
+
+            if (type === 'polygon') {
+                return { ...base, radius: width / 2, sides };
+            }
+
+            if (type === 'circle') {
+                return { ...base, radius: width / 2 };
+            }
+
+            if (type === 'oval') {
+                return { ...base, radiusX: width / 2, radiusY: height / 2 };
+            }
+
+            if (type === 'star') {
+                return { ...base, outerRadius: width / 2, innerRadius: Math.max(width * 0.22, width / 4), points };
+            }
+
+            if (type === 'polyline') {
+                const shouldClose = autoClosePolylines && els.defaultAutoClose.checked;
+                return {
+                    ...base,
+                    fill: shouldClose ? (defaultFill === '#9ed7cb' ? '#d2ebe5' : defaultFill) : 'none',
+                    points: parsePointInput(els.defaultPolyline.value),
+                    closed: shouldClose
+                };
+            }
+
+            if (type === 'text') {
+                return {
+                    ...base,
+                    fill: defaultStroke,
+                    stroke: 'none',
+                    text: els.defaultText.value || 'TEXT',
+                    fontSize,
+                    fontFamily: 'Bahnschrift, Aptos, sans-serif',
+                    fontWeight: 600,
+                    letterSpacing: 0,
+                    textAnchor: 'middle'
+                };
+            }
+
+            return base;
+        }
+
+        function parsePointInput(text) {
+            const rows = text
+                .split(/\r?\n/)
+                .map((line) => line.trim())
+                .filter(Boolean);
+
+            const points = rows
+                .map((row) => row.split(',').map((part) => Number(part.trim())))
+                .filter((parts) => parts.length >= 2 && Number.isFinite(parts[0]) && Number.isFinite(parts[1]))
+                .map(([x, y]) => ({ x, y }));
+
+            return points.length >= 2 ? points : [{ x: 0, y: 0 }, { x: 120, y: 0 }, { x: 160, y: 60 }];
+        }
+
+        function render() {
+            syncDocumentInputs();
+            renderCanvas();
+            renderObjectList();
+            renderInspector();
+            renderMetrics();
+            updateToolButtons();
+        }
+
+        function updateToolButtons() {
+            document.querySelectorAll('[data-shape]').forEach((button) => {
+                if (button.dataset.shape === 'polyline' && state.drawingMode === 'polyline') {
+                    button.classList.add('active');
+                } else {
+                    button.classList.remove('active');
+                }
+            });
+        }
+
+        function syncDocumentInputs() {
+            els.docWidth.value = state.document.width;
+            els.docHeight.value = state.document.height;
+            els.docUnits.value = state.document.units;
+            els.gridSize.value = state.document.gridSize;
+            els.showGrid.checked = state.document.showGrid;
+            els.snapToGrid.checked = state.document.snapToGrid;
+            els.settingsDefaultGridOpacity.value = state.document.gridOpacity;
+            els.unitsBadge.textContent = `Units: ${state.document.units}`;
+        }
+
+        function renderCanvas() {
+            const svg = els.designSurface;
+            svg.setAttribute('viewBox', `0 0 ${state.document.width} ${state.document.height}`);
+            svg.innerHTML = '';
+
+            const defs = document.createElementNS(svgNs, 'defs');
+            // Use very thin lines that scale proportionally with grid size (2% and 3% of grid size)
+            const minorStroke = Math.max(0.02, state.document.gridSize * 0.02);
+            const majorStroke = Math.max(0.03, state.document.gridSize * 0.03);
+            const opacity = state.document.gridOpacity || 0.3;
+            defs.appendChild(buildGridPattern('minorGrid', state.document.gridSize, `rgba(100, 120, 124, ${opacity})`, minorStroke));
+            defs.appendChild(buildGridPattern('majorGrid', state.document.gridSize * 5, `rgba(60, 84, 90, ${opacity * 1.3})`, majorStroke));
+            svg.appendChild(defs);
+
+            const world = document.createElementNS(svgNs, 'g');
+            world.setAttribute('transform', `translate(${state.camera.x} ${state.camera.y}) scale(${state.camera.scale})`);
+
+            if (state.document.showGrid) {
+                const grid = document.createElementNS(svgNs, 'g');
+                const minor = document.createElementNS(svgNs, 'rect');
+                minor.setAttribute('x', 0);
+                minor.setAttribute('y', 0);
+                minor.setAttribute('width', state.document.width);
+                minor.setAttribute('height', state.document.height);
+                minor.setAttribute('fill', 'url(#minorGrid)');
+                const major = document.createElementNS(svgNs, 'rect');
+                major.setAttribute('x', 0);
+                major.setAttribute('y', 0);
+                major.setAttribute('width', state.document.width);
+                major.setAttribute('height', state.document.height);
+                major.setAttribute('fill', 'url(#majorGrid)');
+                grid.append(minor, major);
+                world.appendChild(grid);
+            }
+
+            const sheet = document.createElementNS(svgNs, 'rect');
+            sheet.setAttribute('x', 0);
+            sheet.setAttribute('y', 0);
+            sheet.setAttribute('width', state.document.width);
+            sheet.setAttribute('height', state.document.height);
+            sheet.setAttribute('fill', 'rgba(255,255,255,0.72)');
+            sheet.setAttribute('stroke', '#98aba7');
+            sheet.setAttribute('stroke-width', 1.5 / state.camera.scale);
+            world.appendChild(sheet);
+
+            state.objects.forEach((object) => {
+                const element = buildSvgObject(object);
+                if (element) {
+                    world.appendChild(element);
+                }
+            });
+
+            // Draw polyline preview while in drawing mode
+            if (state.drawingMode === 'polyline' && state.drawingPoints.length > 0) {
+                const previewGroup = document.createElementNS(svgNs, 'g');
+                
+                // Use same sizing as resize handles (1.1% of smaller canvas dimension)
+                const baseSize = Math.min(state.document.width, state.document.height) * 0.011;
+                const nodeRadius = baseSize / state.camera.scale;
+                const lineWidth = (baseSize * 0.4) / state.camera.scale;
+                
+                // Draw the line connecting points
+                if (state.drawingPoints.length > 1) {
+                    const previewLine = document.createElementNS(svgNs, 'polyline');
+                    previewLine.setAttribute('points', state.drawingPoints.map(formatPoint).join(' '));
+                    previewLine.setAttribute('fill', 'none');
+                    previewLine.setAttribute('stroke', '#0c7c6f');
+                    previewLine.setAttribute('stroke-width', lineWidth);
+                    previewLine.setAttribute('stroke-dasharray', `${nodeRadius * 1.5} ${nodeRadius}`);
+                    previewLine.setAttribute('pointer-events', 'none');
+                    previewGroup.appendChild(previewLine);
+                }
+
+                // Draw line from last point to cursor
+                if (state.drawingPoints.length >= 1) {
+                    const cursorLine = document.createElementNS(svgNs, 'line');
+                    const lastPoint = state.drawingPoints[state.drawingPoints.length - 1];
+                    cursorLine.setAttribute('x1', lastPoint.x);
+                    cursorLine.setAttribute('y1', lastPoint.y);
+                    cursorLine.setAttribute('x2', state.pointer.x);
+                    cursorLine.setAttribute('y2', state.pointer.y);
+                    cursorLine.setAttribute('stroke', '#0c7c6f');
+                    cursorLine.setAttribute('stroke-width', lineWidth * 0.7);
+                    cursorLine.setAttribute('stroke-dasharray', `${nodeRadius} ${nodeRadius}`);
+                    cursorLine.setAttribute('opacity', 0.5);
+                    cursorLine.setAttribute('pointer-events', 'none');
+                    previewGroup.appendChild(cursorLine);
+                }
+
+                // Draw points as circles
+                state.drawingPoints.forEach((point, index) => {
+                    const circle = document.createElementNS(svgNs, 'circle');
+                    circle.setAttribute('cx', point.x);
+                    circle.setAttribute('cy', point.y);
+                    circle.setAttribute('r', nodeRadius);
+                    circle.setAttribute('fill', index === 0 ? '#0c7c6f' : 'white');
+                    circle.setAttribute('stroke', '#0c7c6f');
+                    circle.setAttribute('stroke-width', lineWidth);
+                    circle.setAttribute('pointer-events', 'none');
+                    previewGroup.appendChild(circle);
+                });
+
+                world.appendChild(previewGroup);
+            }
+
+            // Draw preview rectangle while drag-to-create
+            if (state.drag.mode === 'create' && state.pendingShape) {
+                // Use same sizing as resize handles (1.1% of smaller canvas dimension)
+                const baseSize = Math.min(state.document.width, state.document.height) * 0.011;
+                const lineWidth = (baseSize * 0.4) / state.camera.scale;
+                
+                const x1 = state.drag.startWorldX;
+                const y1 = state.drag.startWorldY;
+                const x2 = state.pointer.x;
+                const y2 = state.pointer.y;
+                
+                const minX = Math.min(x1, x2);
+                const minY = Math.min(y1, y2);
+                const width = Math.abs(x2 - x1);
+                const height = Math.abs(y2 - y1);
+                
+                const preview = document.createElementNS(svgNs, 'rect');
+                preview.setAttribute('x', minX);
+                preview.setAttribute('y', minY);
+                preview.setAttribute('width', width);
+                preview.setAttribute('height', height);
+                preview.setAttribute('fill', 'rgba(158, 215, 203, 0.15)');
+                preview.setAttribute('stroke', '#0c7c6f');
+                preview.setAttribute('stroke-width', lineWidth);
+                preview.setAttribute('stroke-dasharray', `${baseSize * 1.5 / state.camera.scale} ${baseSize / state.camera.scale}`);
+                preview.setAttribute('pointer-events', 'none');
+                world.appendChild(preview);
+            }
+
+            svg.appendChild(world);
+        }
+
+        function buildGridPattern(id, size, stroke, strokeWidth) {
+            const pattern = document.createElementNS(svgNs, 'pattern');
+            pattern.setAttribute('id', id);
+            pattern.setAttribute('width', size);
+            pattern.setAttribute('height', size);
+            pattern.setAttribute('patternUnits', 'userSpaceOnUse');
+
+            const path = document.createElementNS(svgNs, 'path');
+            path.setAttribute('d', `M ${size} 0 L 0 0 0 ${size}`);
+            path.setAttribute('fill', 'none');
+            path.setAttribute('stroke', stroke);
+            path.setAttribute('stroke-width', strokeWidth);
+            pattern.appendChild(path);
+
+            return pattern;
+        }
+
+        function buildSvgObject(object) {
+            const group = document.createElementNS(svgNs, 'g');
+            group.dataset.objectId = object.id;
+            group.classList.add('object-group');
+            group.setAttribute('transform', `translate(${object.x} ${object.y}) rotate(${object.rotation || 0})`);
+            group.setAttribute('opacity', object.opacity ?? 1);
+
+            if (object.locked) {
+                group.setAttribute('data-locked', 'true');
+            }
+
+            if (object.type === 'image') {
+                const image = document.createElementNS(svgNs, 'image');
+                image.setAttribute('href', object.href);
+                image.setAttribute('x', -(object.width / 2));
+                image.setAttribute('y', -(object.height / 2));
+                image.setAttribute('width', object.width);
+                image.setAttribute('height', object.height);
+                image.setAttribute('preserveAspectRatio', object.preserveAspect ? 'xMidYMid meet' : 'none');
+                image.setAttribute('pointer-events', 'all');
+                group.appendChild(image);
+            } else if (object.type === 'rectangle') {
+                const rect = document.createElementNS(svgNs, 'rect');
+                rect.setAttribute('x', -(object.width / 2));
+                rect.setAttribute('y', -(object.height / 2));
+                rect.setAttribute('width', object.width);
+                rect.setAttribute('height', object.height);
+                rect.setAttribute('rx', object.cornerRadius || 0);
+                applyStyle(rect, object);
+                group.appendChild(rect);
+            } else if (object.type === 'triangle') {
+                const polygon = document.createElementNS(svgNs, 'polygon');
+                polygon.setAttribute('points', [
+                    `0 ${-(object.height / 2)}`,
+                    `${object.width / 2} ${object.height / 2}`,
+                    `${-(object.width / 2)} ${object.height / 2}`
+                ].join(' '));
+                applyStyle(polygon, object);
+                group.appendChild(polygon);
+            } else if (object.type === 'polygon') {
+                const polygon = document.createElementNS(svgNs, 'polygon');
+                polygon.setAttribute('points', buildRegularPolygonPoints(object.sides, object.radius).map(formatPoint).join(' '));
+                applyStyle(polygon, object);
+                group.appendChild(polygon);
+            } else if (object.type === 'circle') {
+                const circle = document.createElementNS(svgNs, 'circle');
+                circle.setAttribute('cx', 0);
+                circle.setAttribute('cy', 0);
+                circle.setAttribute('r', object.radius);
+                applyStyle(circle, object);
+                group.appendChild(circle);
+            } else if (object.type === 'oval') {
+                const ellipse = document.createElementNS(svgNs, 'ellipse');
+                ellipse.setAttribute('cx', 0);
+                ellipse.setAttribute('cy', 0);
+                ellipse.setAttribute('rx', object.radiusX);
+                ellipse.setAttribute('ry', object.radiusY);
+                applyStyle(ellipse, object);
+                group.appendChild(ellipse);
+            } else if (object.type === 'star') {
+                const polygon = document.createElementNS(svgNs, 'polygon');
+                polygon.setAttribute('points', buildStarPoints(object.points, object.outerRadius, object.innerRadius).map(formatPoint).join(' '));
+                applyStyle(polygon, object);
+                group.appendChild(polygon);
+            } else if (object.type === 'polyline') {
+                const shape = document.createElementNS(svgNs, object.closed ? 'polygon' : 'polyline');
+                shape.setAttribute('points', object.points.map(formatPoint).join(' '));
+                applyStyle(shape, object);
+                group.appendChild(shape);
+            } else if (object.type === 'text') {
+                const text = document.createElementNS(svgNs, 'text');
+                text.textContent = object.text;
+                text.setAttribute('x', 0);
+                text.setAttribute('y', object.fontSize * 0.33);
+                text.setAttribute('fill', object.fill || '#20353a');
+                text.setAttribute('stroke', object.stroke || 'none');
+                text.setAttribute('stroke-width', object.strokeWidth || 0);
+                text.setAttribute('font-size', object.fontSize);
+                text.setAttribute('font-family', object.fontFamily || 'sans-serif');
+                text.setAttribute('font-weight', object.fontWeight || 400);
+                text.setAttribute('letter-spacing', object.letterSpacing || 0);
+                text.setAttribute('text-anchor', object.textAnchor || 'middle');
+                group.appendChild(text);
+            } else if (object.type === 'vectorText') {
+                buildVectorTextSegments(object).forEach((segment) => {
+                    const polyline = document.createElementNS(svgNs, 'polyline');
+                    polyline.setAttribute('points', segment.map(formatPoint).join(' '));
+                    polyline.setAttribute('fill', 'none');
+                    polyline.setAttribute('stroke', object.stroke || '#20353a');
+                    polyline.setAttribute('stroke-width', object.strokeWidth || 2);
+                    polyline.setAttribute('stroke-linecap', 'round');
+                    polyline.setAttribute('stroke-linejoin', 'round');
+                    group.appendChild(polyline);
+                });
+            } else if (object.type === 'vectorPath') {
+                (object.contours || []).forEach((contour) => {
+                    const pathEl = document.createElementNS(svgNs, 'path');
+                    let d = contour.points.map((pt, i) => `${i === 0 ? 'M' : 'L'}${pt.x} ${pt.y}`).join(' ');
+                    if (contour.closed) d += ' Z';
+                    pathEl.setAttribute('d', d);
+                    applyStyle(pathEl, object);
+                    group.appendChild(pathEl);
+                });
+            }
+
+            const selected = object.id === state.selectedId;
+            if (selected) {
+                const bounds = getObjectBounds(object);
+                const outline = document.createElementNS(svgNs, 'rect');
+                // Scale outline width relative to document dimensions
+                const outlineWidth = Math.min(state.document.width, state.document.height) * 0.002;
+                const dashSize = Math.min(state.document.width, state.document.height) * 0.006;
+                outline.setAttribute('x', bounds.x);
+                outline.setAttribute('y', bounds.y);
+                outline.setAttribute('width', bounds.width);
+                outline.setAttribute('height', bounds.height);
+                outline.setAttribute('fill', 'none');
+                outline.setAttribute('stroke', '#0c7c6f');
+                outline.setAttribute('stroke-dasharray', `${dashSize / state.camera.scale} ${(dashSize * 0.625) / state.camera.scale}`);
+                outline.setAttribute('stroke-width', outlineWidth / state.camera.scale);
+                outline.setAttribute('pointer-events', 'none');
+                group.appendChild(outline);
+            }
+
+            // Add center handle for dragging
+            const centerHandleSize = Math.min(state.document.width, state.document.height) * 0.007;
+            const centerHandle = document.createElementNS(svgNs, 'circle');
+            centerHandle.setAttribute('cx', 0);
+            centerHandle.setAttribute('cy', 0);
+            centerHandle.setAttribute('r', centerHandleSize / state.camera.scale);
+            centerHandle.setAttribute('fill', selected ? '#0c7c6f' : 'rgba(12, 124, 111, 0.4)');
+            centerHandle.setAttribute('stroke', 'white');
+            centerHandle.setAttribute('stroke-width', (centerHandleSize * 0.3) / state.camera.scale);
+            centerHandle.setAttribute('pointer-events', 'all');
+            centerHandle.classList.add('center-handle');
+            centerHandle.dataset.centerOf = object.id;
+            group.appendChild(centerHandle);
+
+            // Add resize handles for selected shapes
+            if (selected) {
+                const bounds = getObjectBounds(object);
+                // Scale handle size relative to document dimensions for consistent appearance
+                const baseSize = Math.min(state.document.width, state.document.height) * 0.011;
+                const handleSize = baseSize / state.camera.scale;
+                const resizeHandles = [];
+
+                // Define handle positions based on shape type
+                if (object.type === 'rectangle' || object.type === 'triangle' || object.type === 'image') {
+                    resizeHandles.push(
+                        { x: bounds.x, y: bounds.y, cursor: 'nwse-resize', handle: 'nw' },
+                        { x: bounds.x + bounds.width / 2, y: bounds.y, cursor: 'ns-resize', handle: 'n' },
+                        { x: bounds.x + bounds.width, y: bounds.y, cursor: 'nesw-resize', handle: 'ne' },
+                        { x: bounds.x + bounds.width, y: bounds.y + bounds.height / 2, cursor: 'ew-resize', handle: 'e' },
+                        { x: bounds.x + bounds.width, y: bounds.y + bounds.height, cursor: 'nwse-resize', handle: 'se' },
+                        { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height, cursor: 'ns-resize', handle: 's' },
+                        { x: bounds.x, y: bounds.y + bounds.height, cursor: 'nesw-resize', handle: 'sw' },
+                        { x: bounds.x, y: bounds.y + bounds.height / 2, cursor: 'ew-resize', handle: 'w' }
+                    );
+                } else if (object.type === 'circle' || object.type === 'oval') {
+                    resizeHandles.push(
+                        { x: 0, y: -bounds.height / 2, cursor: 'ns-resize', handle: 'n' },
+                        { x: bounds.width / 2, y: 0, cursor: 'ew-resize', handle: 'e' },
+                        { x: 0, y: bounds.height / 2, cursor: 'ns-resize', handle: 's' },
+                        { x: -bounds.width / 2, y: 0, cursor: 'ew-resize', handle: 'w' }
+                    );
+                } else if (object.type === 'polygon' || object.type === 'star') {
+                    resizeHandles.push(
+                        { x: 0, y: -bounds.height / 2, cursor: 'ns-resize', handle: 'n' },
+                        { x: bounds.width / 2, y: 0, cursor: 'ew-resize', handle: 'e' },
+                        { x: 0, y: bounds.height / 2, cursor: 'ns-resize', handle: 's' },
+                        { x: -bounds.width / 2, y: 0, cursor: 'ew-resize', handle: 'w' }
+                    );
+                }
+
+                resizeHandles.forEach((handleDef) => {
+                    const handle = document.createElementNS(svgNs, 'rect');
+                    handle.setAttribute('x', handleDef.x - handleSize / 2);
+                    handle.setAttribute('y', handleDef.y - handleSize / 2);
+                    handle.setAttribute('width', handleSize);
+                    handle.setAttribute('height', handleSize);
+                    handle.setAttribute('fill', '#0c7c6f');
+                    handle.setAttribute('stroke', 'white');
+                    handle.setAttribute('stroke-width', (baseSize * 0.25) / state.camera.scale);
+                    handle.setAttribute('pointer-events', 'all');
+                    handle.classList.add('resize-handle');
+                    handle.dataset.resizeOf = object.id;
+                    handle.dataset.resizeHandle = handleDef.handle;
+                    handle.style.cursor = handleDef.cursor;
+                    group.appendChild(handle);
+                });
+            }
+
+            return group;
+        }
+
+        function applyStyle(element, object) {
+            element.setAttribute('fill', object.fill ?? 'none');
+            element.setAttribute('stroke', object.stroke ?? 'none');
+            element.setAttribute('stroke-width', object.strokeWidth ?? 1);
+            element.setAttribute('stroke-linejoin', 'round');
+            element.setAttribute('vector-effect', 'non-scaling-stroke');
+            element.setAttribute('pointer-events', 'all');
+        }
+
+        function buildRegularPolygonPoints(sides, radius) {
+            const points = [];
+            for (let index = 0; index < sides; index += 1) {
+                const angle = (Math.PI * 2 * index) / sides - Math.PI / 2;
+                points.push({ x: Math.cos(angle) * radius, y: Math.sin(angle) * radius });
+            }
+            return points;
+        }
+
+        function buildStarPoints(points, outerRadius, innerRadius) {
+            const result = [];
+            const total = points * 2;
+            for (let index = 0; index < total; index += 1) {
+                const radius = index % 2 === 0 ? outerRadius : innerRadius;
+                const angle = (Math.PI * index) / points - Math.PI / 2;
+                result.push({ x: Math.cos(angle) * radius, y: Math.sin(angle) * radius });
+            }
+            return result;
+        }
+
+        function buildVectorTextSegments(object) {
+            const text = (object.text || '').toUpperCase();
+            const fontSize = object.fontSize || 72;
+            const letterSpacing = Number(object.letterSpacing || 0);
+            const advance = fontSize * 0.82 + letterSpacing;
+            const width = Math.max(text.length, 1) * advance;
+            const startX = -(width / 2) + advance * 0.1;
+            const segments = [];
+
+            [...text].forEach((character, index) => {
+                const glyph = strokeFont[character] ?? strokeFont[' '];
+                glyph.forEach((stroke) => {
+                    const segment = stroke.map(([x, y]) => ({
+                        x: startX + index * advance + x * fontSize * 0.7,
+                        y: (y - 0.5) * fontSize
+                    }));
+                    segments.push(segment);
+                });
+            });
+
+            return segments;
+        }
+
+        function getObjectBounds(object) {
+            if (object.type === 'rectangle' || object.type === 'triangle') {
+                return { x: -(object.width / 2), y: -(object.height / 2), width: object.width, height: object.height };
+            }
+
+            if (object.type === 'polygon') {
+                return { x: -object.radius, y: -object.radius, width: object.radius * 2, height: object.radius * 2 };
+            }
+
+            if (object.type === 'circle') {
+                return { x: -object.radius, y: -object.radius, width: object.radius * 2, height: object.radius * 2 };
+            }
+
+            if (object.type === 'oval') {
+                return { x: -object.radiusX, y: -object.radiusY, width: object.radiusX * 2, height: object.radiusY * 2 };
+            }
+
+            if (object.type === 'star') {
+                return { x: -object.outerRadius, y: -object.outerRadius, width: object.outerRadius * 2, height: object.outerRadius * 2 };
+            }
+
+            if (object.type === 'polyline') {
+                const xs = object.points.map((point) => point.x);
+                const ys = object.points.map((point) => point.y);
+                const minX = Math.min(...xs);
+                const maxX = Math.max(...xs);
+                const minY = Math.min(...ys);
+                const maxY = Math.max(...ys);
+                return { x: minX, y: minY, width: maxX - minX || 1, height: maxY - minY || 1 };
+            }
+
+            if (object.type === 'text' || object.type === 'vectorText') {
+                const width = Math.max((object.text || '').length, 1) * (object.fontSize || 72) * 0.68;
+                const height = object.fontSize || 72;
+                return { x: -(width / 2), y: -(height / 2), width, height };
+            }
+
+            if (object.type === 'image') {
+                return { x: -(object.width / 2), y: -(object.height / 2), width: object.width, height: object.height };
+            }
+
+            if (object.type === 'vectorPath' && object.contours && object.contours.length) {
+                const allPoints = object.contours.flatMap((contour) => contour.points);
+                if (allPoints.length) {
+                    const xs = allPoints.map((p) => p.x);
+                    const ys = allPoints.map((p) => p.y);
+                    const bMinX = Math.min(...xs);
+                    const bMaxX = Math.max(...xs);
+                    const bMinY = Math.min(...ys);
+                    const bMaxY = Math.max(...ys);
+                    return { x: bMinX, y: bMinY, width: (bMaxX - bMinX) || 1, height: (bMaxY - bMinY) || 1 };
+                }
+            }
+
+            return { x: -25, y: -25, width: 50, height: 50 };
+        }
+
+        function renderObjectList() {
+            els.objectList.innerHTML = '';
+
+            if (!state.objects.length) {
+                els.objectList.innerHTML = '<div class="empty-state">No objects yet. Use the creator buttons to add sized geometry or text.</div>';
+                return;
+            }
+
+            [...state.objects].reverse().forEach((object) => {
+                const item = document.createElement('button');
+                item.type = 'button';
+                item.className = `object-item${object.id === state.selectedId ? ' selected' : ''}`;
+                item.innerHTML = `
+                    <div class="object-title">
+                        <span>${escapeHtml(object.name)}</span>
+                        <span>${escapeHtml(object.type)}</span>
+                    </div>
+                    <div class="object-meta">Center: ${formatNumber(object.x)}, ${formatNumber(object.y)}</div>
+                `;
+                item.addEventListener('click', () => {
+                    state.selectedId = object.id;
+                    render();
+                });
+                els.objectList.appendChild(item);
+            });
+        }
+
+        function renderInspector() {
+            const object = getSelectedObject();
+            if (!object) {
+                els.inspectorType.textContent = 'Nothing selected';
+                els.inspectorPanel.innerHTML = '<div class="empty-state">Select an object to edit its exact size, style, text, and ordering.</div>';
+                return;
+            }
+
+            els.inspectorType.textContent = `${object.type} selected`;
+
+            els.inspectorPanel.innerHTML = `
+                <div class="section">
+                    <h3>Identity</h3>
+                    <div class="form-grid two">
+                        <label>
+                            Name
+                            <input type="text" data-prop="name" value="${escapeAttribute(object.name)}">
+                        </label>
+                        <label class="checkbox" style="align-self: end;">
+                            <input type="checkbox" data-prop="locked" ${object.locked ? 'checked' : ''}>
+                            Lock object
+                        </label>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h3>Placement</h3>
+                    <div class="form-grid three">
+                        <label>
+                            X
+                            <input type="number" step="1" data-prop="x" value="${escapeAttribute(object.x)}">
+                        </label>
+                        <label>
+                            Y
+                            <input type="number" step="1" data-prop="y" value="${escapeAttribute(object.y)}">
+                        </label>
+                        <label>
+                            Rotation
+                            <input type="number" step="1" data-prop="rotation" value="${escapeAttribute(object.rotation || 0)}">
+                        </label>
+                    </div>
+                    ${calculateShapeArea(object) > 0 ? `
+                    <div style="margin-top: 0.65rem; padding: 0.6rem 0.8rem; background: rgba(12, 124, 111, 0.08); border: 1px solid rgba(12, 124, 111, 0.2); border-radius: 12px; font-size: 0.88rem;">
+                        <strong style="color: var(--accent-strong);">Area:</strong> ${formatNumber(calculateShapeArea(object))} ${state.document.units}²
+                    </div>` : ''}
+                </div>
+
+                ${buildTypeSpecificInspector(object)}
+
+                <div class="section">
+                    <h3>Style</h3>
+                    <div class="form-grid three">
+                        <label>
+                            Stroke
+                            <input type="color" data-prop="stroke" value="${normalizeColorInput(object.stroke, '#20353a')}">
+                        </label>
+                        <label>
+                            Fill
+                            <input type="color" data-prop="fillColorProxy" value="${normalizeColorInput(object.fill, '#9ed7cb')}">
+                        </label>
+                        <label>
+                            Opacity
+                            <input type="number" min="0" max="1" step="0.05" data-prop="opacity" value="${escapeAttribute(object.opacity ?? 1)}">
+                        </label>
+                    </div>
+                    <div class="form-grid two" style="margin-top: 0.65rem;">
+                        <label>
+                            Stroke Width
+                            <input type="number" min="0" step="0.25" data-prop="strokeWidth" value="${escapeAttribute(object.strokeWidth ?? 0)}">
+                        </label>
+                        <label class="checkbox" style="align-self: end;">
+                            <input type="checkbox" data-prop="fillEnabled" ${object.fill && object.fill !== 'none' ? 'checked' : ''}>
+                            Use fill
+                        </label>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h3>Actions</h3>
+                    <div class="inline-tools">
+                        <button type="button" class="ghost-button" data-action="duplicate">Duplicate</button>
+                        <button type="button" class="ghost-button" data-action="front">Bring Front</button>
+                        <button type="button" class="ghost-button" data-action="back">Send Back</button>
+                        ${object.type === 'text' ? '<button type="button" class="button" data-action="vectorize">Convert Text To Vectors</button>' : ''}
+                        ${object.type === 'text' ? '<button type="button" class="ghost-button" data-action="vectorize-ttf">Convert Text To TTF Outlines…</button>' : ''}
+                        <button type="button" class="danger-button" data-action="delete">Delete</button>
+                    </div>
+                    ${object.type === 'text' ? '<div class="hint">\u201cConvert To Vectors\u201d uses a built-in centerline font. \u201cConvert To TTF Outlines\u201d traces the real glyph outlines from a .ttf / .otf file you select \u2014 requires an internet connection the first time to load the font parser.</div>' : ''}
+                </div>
+            `;
+
+            bindInspectorEvents(object);
+        }
+
+        function buildTypeSpecificInspector(object) {
+            if (object.type === 'rectangle') {
+                return `
+                    <div class="section">
+                        <h3>Size</h3>
+                        <div class="form-grid three">
+                            <label>
+                                Width
+                                <input type="number" min="1" step="1" data-prop="width" value="${escapeAttribute(object.width)}">
+                            </label>
+                            <label>
+                                Height
+                                <input type="number" min="1" step="1" data-prop="height" value="${escapeAttribute(object.height)}">
+                            </label>
+                            <label>
+                                Corner Radius
+                                <input type="number" min="0" step="1" data-prop="cornerRadius" value="${escapeAttribute(object.cornerRadius || 0)}">
+                            </label>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (object.type === 'triangle') {
+                return `
+                    <div class="section">
+                        <h3>Size</h3>
+                        <div class="form-grid two">
+                            <label>
+                                Width
+                                <input type="number" min="1" step="1" data-prop="width" value="${escapeAttribute(object.width)}">
+                            </label>
+                            <label>
+                                Height
+                                <input type="number" min="1" step="1" data-prop="height" value="${escapeAttribute(object.height)}">
+                            </label>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (object.type === 'polygon') {
+                return `
+                    <div class="section">
+                        <h3>Polygon</h3>
+                        <div class="form-grid two">
+                            <label>
+                                Radius
+                                <input type="number" min="1" step="1" data-prop="radius" value="${escapeAttribute(object.radius)}">
+                            </label>
+                            <label>
+                                Sides
+                                <input type="number" min="3" max="24" step="1" data-prop="sides" value="${escapeAttribute(object.sides)}">
+                            </label>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (object.type === 'circle') {
+                return `
+                    <div class="section">
+                        <h3>Circle</h3>
+                        <label>
+                            Radius
+                            <input type="number" min="1" step="1" data-prop="radius" value="${escapeAttribute(object.radius)}">
+                        </label>
+                    </div>
+                `;
+            }
+
+            if (object.type === 'oval') {
+                return `
+                    <div class="section">
+                        <h3>Oval</h3>
+                        <div class="form-grid two">
+                            <label>
+                                Radius X
+                                <input type="number" min="1" step="1" data-prop="radiusX" value="${escapeAttribute(object.radiusX)}">
+                            </label>
+                            <label>
+                                Radius Y
+                                <input type="number" min="1" step="1" data-prop="radiusY" value="${escapeAttribute(object.radiusY)}">
+                            </label>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (object.type === 'star') {
+                return `
+                    <div class="section">
+                        <h3>Star</h3>
+                        <div class="form-grid three">
+                            <label>
+                                Outer Radius
+                                <input type="number" min="1" step="1" data-prop="outerRadius" value="${escapeAttribute(object.outerRadius)}">
+                            </label>
+                            <label>
+                                Inner Radius
+                                <input type="number" min="1" step="1" data-prop="innerRadius" value="${escapeAttribute(object.innerRadius)}">
+                            </label>
+                            <label>
+                                Points
+                                <input type="number" min="3" max="24" step="1" data-prop="points" value="${escapeAttribute(object.points)}">
+                            </label>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (object.type === 'polyline') {
+                return `
+                    <div class="section">
+                        <h3>Polyline</h3>
+                        <label>
+                            Points (x,y per line)
+                            <textarea data-prop="pointsText">${escapeHtml(object.points.map((point) => `${point.x},${point.y}`).join('\n'))}</textarea>
+                        </label>
+                        <label class="checkbox" style="margin-top: 0.65rem;">
+                            <input type="checkbox" data-prop="closed" ${object.closed ? 'checked' : ''}>
+                            Auto-close polyline
+                        </label>
+                    </div>
+                `;
+            }
+
+            if (object.type === 'text' || object.type === 'vectorText') {
+                return `
+                    <div class="section">
+                        <h3>Text</h3>
+                        <label>
+                            Content
+                            <input type="text" data-prop="text" value="${escapeAttribute(object.text || '')}">
+                        </label>
+                        <div class="form-grid ${object.type === 'text' ? 'three' : 'two'}" style="margin-top: 0.65rem;">
+                            <label>
+                                Font Size
+                                <input type="number" min="6" step="1" data-prop="fontSize" value="${escapeAttribute(object.fontSize || 72)}">
+                            </label>
+                            <label>
+                                Letter Spacing
+                                <input type="number" step="0.5" data-prop="letterSpacing" value="${escapeAttribute(object.letterSpacing || 0)}">
+                            </label>
+                            ${object.type === 'text' ? `
+                            <label>
+                                Font Weight
+                                <input type="number" min="100" max="900" step="100" data-prop="fontWeight" value="${escapeAttribute(object.fontWeight || 400)}">
+                            </label>` : ''}
+                        </div>
+                        ${object.type === 'text' ? `
+                        <label style="margin-top: 0.65rem; display: block;">
+                            Font Family
+                            <input type="text" data-prop="fontFamily" value="${escapeAttribute(object.fontFamily || 'Bahnschrift, Aptos, sans-serif')}">
+                        </label>` : ''}
+                    </div>
+                `;
+            }
+
+            if (object.type === 'image') {
+                return `
+                    <div class="section">
+                        <h3>Image</h3>
+                        <div class="form-grid two">
+                            <label>
+                                Width
+                                <input type="number" min="1" step="1" data-prop="width" value="${escapeAttribute(object.width)}">
+                            </label>
+                            <label>
+                                Height
+                                <input type="number" min="1" step="1" data-prop="height" value="${escapeAttribute(object.height)}">
+                            </label>
+                        </div>
+                        <label class="checkbox" style="margin-top: 0.65rem;">
+                            <input type="checkbox" data-prop="preserveAspect" ${object.preserveAspect ? 'checked' : ''}>
+                            Preserve aspect ratio on export
+                        </label>
+                    </div>
+                `;
+            }
+
+            return '';
+        }
+
+        function bindInspectorEvents(object) {
+            els.inspectorPanel.querySelectorAll('[data-prop]').forEach((input) => {
+                const property = input.dataset.prop;
+                const isTextOrNumber = input.type === 'text' || input.type === 'number' || input.tagName === 'TEXTAREA';
+                
+                if (isTextOrNumber) {
+                    // For text/number inputs, only update on blur or ENTER
+                    input.addEventListener('change', () => updateObjectProperty(object.id, property, input));
+                    input.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter') {
+                            e.preventDefault();
+                            input.blur(); // Trigger change event
+                        }
+                    });
+                } else {
+                    // For checkboxes, color pickers, etc., update immediately
+                    input.addEventListener('change', () => updateObjectProperty(object.id, property, input));
+                    input.addEventListener('input', () => updateObjectProperty(object.id, property, input));
+                }
+            });
+
+            els.inspectorPanel.querySelectorAll('[data-action]').forEach((button) => {
+                button.addEventListener('click', () => handleInspectorAction(button.dataset.action));
+            });
+        }
+
+        function updateObjectProperty(objectId, property, input) {
+            const object = state.objects.find((entry) => entry.id === objectId);
+            if (!object) {
+                return;
+            }
+
+            if (property === 'locked' || property === 'closed' || property === 'preserveAspect') {
+                object[property] = input.checked;
+            } else if (property === 'fillEnabled') {
+                object.fill = input.checked ? (object.fillColorProxy || object.fill || '#9ed7cb') : 'none';
+            } else if (property === 'fillColorProxy') {
+                object.fillColorProxy = input.value;
+                if (object.fill !== 'none') {
+                    object.fill = input.value;
+                }
+            } else if (property === 'pointsText') {
+                object.points = parsePointInput(input.value);
+            } else if (['name', 'text', 'fontFamily'].includes(property)) {
+                object[property] = input.value;
+            } else if (['stroke', 'fill'].includes(property)) {
+                object[property] = input.value;
+            } else {
+                object[property] = Number(input.value);
+            }
+
+            normalizeObject(object);
+            render();
+        }
+
+        function normalizeObject(object) {
+            const positiveFields = ['width', 'height', 'radius', 'radiusX', 'radiusY', 'outerRadius', 'innerRadius', 'fontSize', 'strokeWidth', 'cornerRadius'];
+            positiveFields.forEach((field) => {
+                if (typeof object[field] === 'number') {
+                    object[field] = Math.max(field === 'strokeWidth' || field === 'cornerRadius' ? 0 : 1, object[field]);
+                }
+            });
+
+            if (typeof object.sides === 'number') {
+                object.sides = clampNumber(object.sides, 3, 24, 6);
+            }
+
+            if (typeof object.points === 'number') {
+                object.points = clampNumber(object.points, 3, 24, 5);
+            }
+
+            object.opacity = Math.max(0, Math.min(1, Number.isFinite(object.opacity) ? object.opacity : 1));
+
+            if (state.document.snapToGrid) {
+                object.x = snap(object.x, state.document.gridSize);
+                object.y = snap(object.y, state.document.gridSize);
+            }
+
+            if (object.type === 'polyline') {
+                object.fill = object.closed && (!object.fill || object.fill === 'none') ? '#d2ebe5' : object.fill;
+            }
+        }
+
+        function handleInspectorAction(action) {
+            if (action === 'delete') {
+                deleteSelected();
+                return;
+            }
+
+            if (action === 'duplicate') {
+                duplicateSelected();
+                return;
+            }
+
+            if (action === 'front') {
+                moveSelectedToFront();
+                return;
+            }
+
+            if (action === 'back') {
+                moveSelectedToBack();
+                return;
+            }
+
+            if (action === 'vectorize') {
+                convertSelectedTextToVectors();
+                return;
+            }
+
+            if (action === 'vectorize-ttf') {
+                initiateTextToTTFOutlines();
+            }
+        }
+
+        function deleteSelected() {
+            if (!state.selectedId) {
+                return;
+            }
+
+            state.objects = state.objects.filter((object) => object.id !== state.selectedId);
+            state.selectedId = null;
+            setStatus('Object deleted');
+            render();
+        }
+
+        function duplicateSelected() {
+            const object = getSelectedObject();
+            if (!object) {
+                return;
+            }
+
+            const clone = structuredClone ? structuredClone(object) : JSON.parse(JSON.stringify(object));
+            clone.id = `obj-${crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`}`;
+            clone.x += state.document.gridSize;
+            clone.y += state.document.gridSize;
+            clone.name = `${object.name} copy`;
+            state.objects.push(clone);
+            state.selectedId = clone.id;
+            setStatus('Object duplicated');
+            render();
+        }
+
+        function moveSelectedToFront() {
+            const index = state.objects.findIndex((object) => object.id === state.selectedId);
+            if (index < 0) {
+                return;
+            }
+
+            const [object] = state.objects.splice(index, 1);
+            state.objects.push(object);
+            setStatus('Moved to front');
+            render();
+        }
+
+        function moveSelectedToBack() {
+            const index = state.objects.findIndex((object) => object.id === state.selectedId);
+            if (index < 0) {
+                return;
+            }
+
+            const [object] = state.objects.splice(index, 1);
+            state.objects.unshift(object);
+            setStatus('Moved to back');
+            render();
+        }
+
+        function convertSelectedTextToVectors() {
+            const object = getSelectedObject();
+            if (!object || object.type !== 'text') {
+                return;
+            }
+
+            const vectorText = {
+                id: `obj-${crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`}`,
+                type: 'vectorText',
+                name: `${object.name} outline`,
+                x: object.x,
+                y: object.y + state.document.gridSize,
+                rotation: object.rotation,
+                stroke: object.fill && object.fill !== 'none' ? object.fill : '#20353a',
+                strokeWidth: Math.max(1, object.fontSize / 18),
+                fill: 'none',
+                opacity: object.opacity,
+                locked: false,
+                text: object.text,
+                fontSize: object.fontSize,
+                letterSpacing: object.letterSpacing || 0
+            };
+
+            state.objects.push(vectorText);
+            state.selectedId = vectorText.id;
+            setStatus('Text converted to vector strokes');
+            render();
+        }
+
+        function loadOpentypeJs() {
+            return new Promise((resolve, reject) => {
+                if (window.opentype) {
+                    resolve(window.opentype);
+                    return;
+                }
+                const script = document.createElement('script');
+                script.src = 'https://unpkg.com/opentype.js@1.3.4/dist/opentype.min.js';
+                script.onload = () => {
+                    if (window.opentype) {
+                        resolve(window.opentype);
+                    } else {
+                        reject(new Error('opentype.js failed to initialize'));
+                    }
+                };
+                script.onerror = () => reject(new Error('Could not load font parser. Internet connection required for first use.'));
+                document.head.appendChild(script);
+            });
+        }
+
+        async function initiateTextToTTFOutlines() {
+            const object = getSelectedObject();
+            if (!object || object.type !== 'text') {
+                setStatus('Select a text object first');
+                return;
+            }
+            try {
+                setStatus('Loading font parser…');
+                await loadOpentypeJs();
+                setStatus('Choose a .ttf or .otf font file…');
+                els.fontFileInput.click();
+            } catch (error) {
+                setStatus('TTF outlines: ' + error.message);
+            }
+        }
+
+        async function handleFontFileSelect(event) {
+            const file = event.target.files?.[0];
+            event.target.value = '';
+            if (!file) return;
+
+            const object = getSelectedObject();
+            if (!object || object.type !== 'text') {
+                setStatus('Select a text object first, then try again');
+                return;
+            }
+
+            try {
+                setStatus('Parsing font…');
+                const buffer = await file.arrayBuffer();
+                const font = window.opentype.parse(buffer);
+                convertTextToTTFOutlines(object, font);
+            } catch (error) {
+                setStatus('Font parse failed: ' + error.message);
+            }
+        }
+
+        function flattenOpentypePath(commands, tolerance) {
+            const contours = [];
+            let current = null;
+            let cx = 0;
+            let cy = 0;
+
+            const flattenCubic = (x0, y0, x1, y1, x2, y2, x3, y3, pts) => {
+                const dx = x3 - x0;
+                const dy = y3 - y0;
+                const ux = x1 - x0 - dx / 3;
+                const uy = y1 - y0 - dy / 3;
+                const vx = x2 - x3 + dx / 3;
+                const vy = y2 - y3 + dy / 3;
+                if (ux * ux + uy * uy + vx * vx + vy * vy <= tolerance * tolerance * 16) {
+                    pts.push({ x: x3, y: y3 });
+                    return;
+                }
+                const x01 = (x0 + x1) / 2, y01 = (y0 + y1) / 2;
+                const x12 = (x1 + x2) / 2, y12 = (y1 + y2) / 2;
+                const x23 = (x2 + x3) / 2, y23 = (y2 + y3) / 2;
+                const x012 = (x01 + x12) / 2, y012 = (y01 + y12) / 2;
+                const x123 = (x12 + x23) / 2, y123 = (y12 + y23) / 2;
+                const x0123 = (x012 + x123) / 2, y0123 = (y012 + y123) / 2;
+                flattenCubic(x0, y0, x01, y01, x012, y012, x0123, y0123, pts);
+                flattenCubic(x0123, y0123, x123, y123, x23, y23, x3, y3, pts);
+            };
+
+            commands.forEach((cmd) => {
+                if (cmd.type === 'M') {
+                    if (current && current.points.length >= 2) contours.push(current);
+                    current = { points: [{ x: cmd.x, y: cmd.y }], closed: false };
+                    cx = cmd.x; cy = cmd.y;
+                } else if (cmd.type === 'L') {
+                    if (current) current.points.push({ x: cmd.x, y: cmd.y });
+                    cx = cmd.x; cy = cmd.y;
+                } else if (cmd.type === 'Q') {
+                    if (current) {
+                        const cx1 = cx + 2 * (cmd.x1 - cx) / 3;
+                        const cy1 = cy + 2 * (cmd.y1 - cy) / 3;
+                        const cx2 = cmd.x + 2 * (cmd.x1 - cmd.x) / 3;
+                        const cy2 = cmd.y + 2 * (cmd.y1 - cmd.y) / 3;
+                        flattenCubic(cx, cy, cx1, cy1, cx2, cy2, cmd.x, cmd.y, current.points);
+                    }
+                    cx = cmd.x; cy = cmd.y;
+                } else if (cmd.type === 'C') {
+                    if (current) flattenCubic(cx, cy, cmd.x1, cmd.y1, cmd.x2, cmd.y2, cmd.x, cmd.y, current.points);
+                    cx = cmd.x; cy = cmd.y;
+                } else if (cmd.type === 'Z') {
+                    if (current) {
+                        current.closed = true;
+                        if (current.points.length >= 2) contours.push(current);
+                        current = null;
+                    }
+                }
+            });
+
+            if (current && current.points.length >= 2) contours.push(current);
+            return contours;
+        }
+
+        function convertTextToTTFOutlines(textObject, font) {
+            const text = textObject.text || '';
+            if (!text) {
+                setStatus('Text object has no content');
+                return;
+            }
+
+            const fontSize = textObject.fontSize || 72;
+            const scale = fontSize / font.unitsPerEm;
+
+            // Measure total advance width for horizontal centering
+            let totalAdvance = 0;
+            for (const ch of text) {
+                const glyph = font.charToGlyph(ch);
+                totalAdvance += (glyph.advanceWidth || 0) * scale;
+            }
+
+            // Baseline offset matches the SVG text element y = fontSize * 0.33
+            const startX = -totalAdvance / 2;
+            const baselineY = fontSize * 0.33;
+            const opentypePath = font.getPath(text, startX, baselineY, fontSize);
+
+            const tolerance = Math.max(0.1, fontSize * 0.004);
+            const contours = flattenOpentypePath(opentypePath.commands, tolerance);
+
+            if (contours.length === 0) {
+                setStatus('No outline data found in font for this text');
+                return;
+            }
+
+            const newObject = {
+                id: `obj-${crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`}`,
+                type: 'vectorPath',
+                name: `${textObject.name} TTF outlines`,
+                x: textObject.x,
+                y: textObject.y + state.document.gridSize,
+                rotation: textObject.rotation || 0,
+                fill: textObject.fill && textObject.fill !== 'none' ? textObject.fill : 'none',
+                stroke: textObject.stroke && textObject.stroke !== 'none' ? textObject.stroke : textObject.fill && textObject.fill !== 'none' ? textObject.fill : '#20353a',
+                strokeWidth: textObject.strokeWidth || 1,
+                opacity: textObject.opacity ?? 1,
+                locked: false,
+                contours
+            };
+
+            state.counters.vectorPath++;
+            state.objects.push(newObject);
+            state.selectedId = newObject.id;
+            const plural = contours.length === 1 ? 'contour' : 'contours';
+            setStatus(`TTF outlines created (${contours.length} ${plural})`);
+            render();
+        }
+
+        function getSelectedObject() {
+            return state.objects.find((object) => object.id === state.selectedId) || null;
+        }
+
+        function renderMetrics() {
+            els.metricObjectCount.textContent = String(state.objects.length);
+            els.metricSelected.textContent = getSelectedObject()?.name || 'None';
+            els.metricCanvas.textContent = `${formatNumber(state.document.width)} × ${formatNumber(state.document.height)}`;
+            els.metricZoom.textContent = `${Math.round(state.camera.scale * 100)}%`;
+        }
+
+        function setStatus(text) {
+            els.statusPill.textContent = text;
+        }
+
+        function togglePolylineDrawingMode(event) {
+            if (state.drawingMode === 'polyline') {
+                completePolylineDrawing(event?.ctrlKey);
+            } else {
+                state.drawingMode = 'polyline';
+                state.drawingPoints = [];
+                state.selectedId = null;
+                setStatus('Polyline drawing mode: Click to add points, Enter/click button to complete (hold CTRL to keep open), Esc to cancel');
+                render();
+            }
+        }
+
+        function exitDrawingMode() {
+            state.drawingMode = null;
+            state.drawingPoints = [];
+            state.pendingShape = null;
+            els.designSurface.style.cursor = '';
+            setStatus('Ready');
+        }
+
+        function completePolylineDrawing(ctrlPressed) {
+            if (state.drawingPoints.length < 2) {
+                exitDrawingMode();
+                setStatus('Polyline cancelled (need at least 2 points)');
+                render();
+                return;
+            }
+
+            // Calculate center point
+            const sumX = state.drawingPoints.reduce((sum, p) => sum + p.x, 0);
+            const sumY = state.drawingPoints.reduce((sum, p) => sum + p.y, 0);
+            const centerX = sumX / state.drawingPoints.length;
+            const centerY = sumY / state.drawingPoints.length;
+
+            // Convert points to be relative to center
+            const relativePoints = state.drawingPoints.map(p => ({
+                x: p.x - centerX,
+                y: p.y - centerY
+            }));
+
+            // If CTRL is pressed, don't close; otherwise use the default setting
+            const shouldClose = ctrlPressed ? false : els.defaultAutoClose.checked;
+
+            const object = {
+                id: `obj-${crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`}`,
+                type: 'polyline',
+                name: `Polyline ${state.counters.polyline}`,
+                x: centerX,
+                y: centerY,
+                rotation: 0,
+                stroke: '#20353a',
+                strokeWidth: 2,
+                fill: shouldClose ? '#9ed7cb' : 'none',
+                opacity: 1,
+                locked: false,
+                points: relativePoints,
+                closed: shouldClose
+            };
+
+            state.counters.polyline = (state.counters.polyline ?? 1) + 1;
+            state.objects.push(object);
+            state.selectedId = object.id;
+            
+            exitDrawingMode();
+            setStatus(`Polyline created${ctrlPressed ? ' (open)' : ''}`);
+            render();
+        }
+
+        function handlePointerDown(event) {
+            // If drag-to-create mode, start sizing a new shape
+            if (state.pendingShape) {
+                const point = clientToWorld(event.clientX, event.clientY);
+                state.drag.mode = 'create';
+                state.drag.startClientX = event.clientX;
+                state.drag.startClientY = event.clientY;
+                state.drag.startWorldX = point.x;
+                state.drag.startWorldY = point.y;
+                els.designSurface.classList.add('dragging');
+                setStatus(`Drag to size ${state.pendingShape}...`);
+                return;
+            }
+
+            // If we're in polyline drawing mode, add a point
+            if (state.drawingMode === 'polyline') {
+                const point = clientToWorld(event.clientX, event.clientY);
+                if (state.document.snapToGrid) {
+                    point.x = snap(point.x, state.document.gridSize);
+                    point.y = snap(point.y, state.document.gridSize);
+                }
+                state.drawingPoints.push(point);
+                setStatus(`Point ${state.drawingPoints.length} added. Press Enter to complete, Esc to cancel.`);
+                render();
+                return;
+            }
+
+            // Check if clicking on a resize handle
+            const resizeHandle = event.target.closest('.resize-handle');
+            if (resizeHandle) {
+                const objectId = resizeHandle.dataset.resizeOf;
+                const handleType = resizeHandle.dataset.resizeHandle;
+                const object = state.objects.find((entry) => entry.id === objectId);
+                if (object && !object.locked) {
+                    state.selectedId = object.id;
+                    state.drag.mode = 'resize';
+                    state.drag.targetId = object.id;
+                    state.drag.resizeHandle = handleType;
+                    state.drag.startClientX = event.clientX;
+                    state.drag.startClientY = event.clientY;
+                    state.drag.startWorldX = object.x;
+                    state.drag.startWorldY = object.y;
+                    state.drag.startWidth = object.width || 0;
+                    state.drag.startHeight = object.height || 0;
+                    state.drag.startRadius = object.radius || 0;
+                    state.drag.startRadiusX = object.radiusX || 0;
+                    state.drag.startRadiusY = object.radiusY || 0;
+                    state.drag.startOuterRadius = object.outerRadius || 0;
+                    state.drag.startInnerRadius = object.innerRadius || 0;
+                    els.designSurface.classList.add('dragging');
+                    render();
+                    return;
+                }
+            }
+
+            // Check if clicking on a center handle
+            const centerHandle = event.target.closest('.center-handle');
+            if (centerHandle) {
+                const objectId = centerHandle.dataset.centerOf;
+                const object = state.objects.find((entry) => entry.id === objectId);
+                if (object && !object.locked) {
+                    state.selectedId = object.id;
+                    state.drag.mode = 'object';
+                    state.drag.targetId = object.id;
+                    state.drag.startClientX = event.clientX;
+                    state.drag.startClientY = event.clientY;
+                    state.drag.startWorldX = object.x;
+                    state.drag.startWorldY = object.y;
+                    els.designSurface.classList.add('dragging');
+                    render();
+                    return;
+                }
+            }
+
+            // Check if clicking on an object (for selection only)
+            const objectGroup = event.target.closest('[data-object-id]');
+            const point = clientToWorld(event.clientX, event.clientY);
+            state.pointer = point;
+
+            if (objectGroup) {
+                const object = state.objects.find((entry) => entry.id === objectGroup.dataset.objectId);
+                if (object) {
+                    state.selectedId = object.id;
+                    render();
+                    return;
+                }
+            }
+
+            state.selectedId = null;
+            state.drag.mode = 'pan';
+            state.drag.startClientX = event.clientX;
+            state.drag.startClientY = event.clientY;
+            state.drag.startPanX = state.camera.x;
+            state.drag.startPanY = state.camera.y;
+            els.designSurface.classList.add('panning');
+            render();
+        }
+
+        function handlePointerMove(event) {
+            const point = clientToWorld(event.clientX, event.clientY);
+            state.pointer = point;
+            
+            // Check if hovering over center handle
+            const target = event.target;
+            const centerHandle = target.closest('.center-handle');
+            const wasOverCenter = state.hoveredCenterId !== null;
+            state.hoveredCenterId = centerHandle ? centerHandle.dataset.centerOf : null;
+            
+            // Update cursor classes
+            if (state.hoveredCenterId && !state.drag.mode) {
+                els.designSurface.classList.add('over-center');
+            } else {
+                els.designSurface.classList.remove('over-center');
+            }
+            
+            // If hover state changed, re-render to update center handle appearance
+            if ((state.hoveredCenterId !== null) !== wasOverCenter) {
+                renderCanvas();
+            }
+            
+            // Update cursor for snap-to-grid
+            if (!state.hoveredCenterId && state.document.snapToGrid) {
+                const snappedX = snap(point.x, state.document.gridSize);
+                const snappedY = snap(point.y, state.document.gridSize);
+                const deltaX = Math.abs(point.x - snappedX);
+                const deltaY = Math.abs(point.y - snappedY);
+                const snapThreshold = state.document.gridSize * 0.4;
+                
+                if (deltaX < snapThreshold && deltaY < snapThreshold) {
+                    els.designSurface.style.cursor = 'crosshair';
+                } else if (state.drawingMode === 'polyline') {
+                    els.designSurface.style.cursor = 'default';
+                } else if (!state.drag.mode) {
+                    els.designSurface.style.cursor = 'grab';
+                }
+            } else if (!state.hoveredCenterId && state.drawingMode === 'polyline') {
+                els.designSurface.style.cursor = 'crosshair';
+            }
+            
+            els.pointerReadout.textContent = `X: ${formatNumber(point.x)}, Y: ${formatNumber(point.y)}`;
+
+            // Update preview in drawing mode
+            if (state.drawingMode === 'polyline') {
+                renderCanvas();
+                return;
+            }
+
+            if (state.drag.mode === 'create') {
+                // Show preview while dragging to size new shape
+                const currentPoint = clientToWorld(event.clientX, event.clientY);
+                const width = Math.abs(currentPoint.x - state.drag.startWorldX);
+                const height = Math.abs(currentPoint.y - state.drag.startWorldY);
+                setStatus(`Size: ${Math.round(width)} × ${Math.round(height)} ${state.document.units}`);
+                // Visual feedback will be handled in render via a temporary preview object
+                render();
+                return;
+            }
+
+            if (state.drag.mode === 'pan') {
+                const rect = els.designSurface.getBoundingClientRect();
+                const deltaX = ((event.clientX - state.drag.startClientX) / rect.width) * state.document.width;
+                const deltaY = ((event.clientY - state.drag.startClientY) / rect.height) * state.document.height;
+                state.camera.x = state.drag.startPanX + deltaX;
+                state.camera.y = state.drag.startPanY + deltaY;
+                renderCanvas();
+                renderMetrics();
+                return;
+            }
+
+            if (state.drag.mode === 'resize') {
+                const object = state.objects.find((entry) => entry.id === state.drag.targetId);
+                if (!object) {
+                    return;
+                }
+
+                const deltaX = (event.clientX - state.drag.startClientX) / state.camera.scale;
+                const deltaY = (event.clientY - state.drag.startClientY) / state.camera.scale;
+                const handle = state.drag.resizeHandle;
+
+                // Resize based on shape type and handle
+                if (object.type === 'rectangle' || object.type === 'triangle' || object.type === 'image') {
+                    let newWidth = state.drag.startWidth;
+                    let newHeight = state.drag.startHeight;
+                    let offsetX = 0;
+                    let offsetY = 0;
+
+                    if (handle.includes('e')) {
+                        newWidth = Math.max(10, state.drag.startWidth + deltaX);
+                        offsetX = (newWidth - state.drag.startWidth) / 2;
+                    } else if (handle.includes('w')) {
+                        newWidth = Math.max(10, state.drag.startWidth - deltaX);
+                        offsetX = -(newWidth - state.drag.startWidth) / 2;
+                    }
+
+                    if (handle.includes('s')) {
+                        newHeight = Math.max(10, state.drag.startHeight + deltaY);
+                        offsetY = (newHeight - state.drag.startHeight) / 2;
+                    } else if (handle.includes('n')) {
+                        newHeight = Math.max(10, state.drag.startHeight - deltaY);
+                        offsetY = -(newHeight - state.drag.startHeight) / 2;
+                    }
+
+                    object.width = newWidth;
+                    object.height = newHeight;
+                    object.x = state.drag.startWorldX + offsetX;
+                    object.y = state.drag.startWorldY + offsetY;
+                } else if (object.type === 'circle') {
+                    let radiusChange = 0;
+                    if (handle === 'e' || handle === 'w') {
+                        radiusChange = (handle === 'e' ? deltaX : -deltaX);
+                    } else if (handle === 'n' || handle === 's') {
+                        radiusChange = (handle === 's' ? deltaY : -deltaY);
+                    }
+                    object.radius = Math.max(5, state.drag.startRadius + radiusChange);
+                } else if (object.type === 'oval') {
+                    if (handle === 'e' || handle === 'w') {
+                        const radiusChange = (handle === 'e' ? deltaX : -deltaX);
+                        object.radiusX = Math.max(5, state.drag.startRadiusX + radiusChange);
+                    } else if (handle === 'n' || handle === 's') {
+                        const radiusChange = (handle === 's' ? deltaY : -deltaY);
+                        object.radiusY = Math.max(5, state.drag.startRadiusY + radiusChange);
+                    }
+                } else if (object.type === 'polygon') {
+                    let radiusChange = 0;
+                    if (handle === 'e' || handle === 'w') {
+                        radiusChange = (handle === 'e' ? deltaX : -deltaX);
+                    } else if (handle === 'n' || handle === 's') {
+                        radiusChange = (handle === 's' ? deltaY : -deltaY);
+                    }
+                    object.radius = Math.max(10, state.drag.startRadius + radiusChange);
+                } else if (object.type === 'star') {
+                    let radiusChange = 0;
+                    if (handle === 'e' || handle === 'w') {
+                        radiusChange = (handle === 'e' ? deltaX : -deltaX);
+                    } else if (handle === 'n' || handle === 's') {
+                        radiusChange = (handle === 's' ? deltaY : -deltaY);
+                    }
+                    object.outerRadius = Math.max(10, state.drag.startOuterRadius + radiusChange);
+                    const ratio = state.drag.startInnerRadius / state.drag.startOuterRadius;
+                    object.innerRadius = Math.max(5, object.outerRadius * ratio);
+                }
+
+                normalizeObject(object);
+                render();
+            }
+
+            if (state.drag.mode === 'object') {
+                const object = state.objects.find((entry) => entry.id === state.drag.targetId);
+                if (!object) {
+                    return;
+                }
+
+                // Convert client pixel delta to world coordinates
+                const rect = els.designSurface.getBoundingClientRect();
+                const deltaX = ((event.clientX - state.drag.startClientX) / rect.width) * state.document.width;
+                const deltaY = ((event.clientY - state.drag.startClientY) / rect.height) * state.document.height;
+                object.x = state.drag.startWorldX + deltaX;
+                object.y = state.drag.startWorldY + deltaY;
+                normalizeObject(object);
+                render();
+            }
+        }
+
+        function handlePointerUp(event) {
+            // If finishing drag-to-create, finalize the new shape
+            if (state.drag.mode === 'create' && state.pendingShape) {
+                const currentPoint = clientToWorld(event.clientX, event.clientY);
+                const x1 = state.drag.startWorldX;
+                const y1 = state.drag.startWorldY;
+                const x2 = currentPoint.x;
+                const y2 = currentPoint.y;
+                
+                // Calculate bounding box
+                const width = Math.abs(x2 - x1);
+                const height = Math.abs(y2 - y1);
+                const centerX = (x1 + x2) / 2;
+                const centerY = (y1 + y2) / 2;
+                
+                // Only create if dragged a minimum distance
+                if (width > 5 && height > 5) {
+                    createShapeWithSize(state.pendingShape, centerX, centerY, width, height);
+                }
+                
+                // Clear pending shape and reset cursor
+                state.pendingShape = null;
+                els.designSurface.style.cursor = '';
+                setStatus('Shape created');
+            }
+
+            state.drag.mode = null;
+            state.drag.targetId = null;
+            els.designSurface.classList.remove('dragging', 'panning');
+        }
+
+        function handleRightClick(event) {
+            event.preventDefault();
+            if (state.drawingMode === 'polyline') {
+                if (state.drawingPoints.length >= 2) {
+                    completePolylineDrawing(false);
+                    setStatus('Polyline completed and tool released');
+                } else {
+                    exitDrawingMode();
+                    setStatus('Drawing mode cancelled');
+                }
+            } else if (state.selectedId) {
+                state.selectedId = null;
+                setStatus('Selection cleared');
+            }
+            render();
+        }
+
+        function calculateShapeArea(object) {
+            if (object.type === 'rectangle') {
+                return object.width * object.height;
+            }
+            if (object.type === 'triangle') {
+                return (object.width * object.height) / 2;
+            }
+            if (object.type === 'circle') {
+                return Math.PI * object.radius * object.radius;
+            }
+            if (object.type === 'oval') {
+                return Math.PI * object.radiusX * object.radiusY;
+            }
+            if (object.type === 'polygon') {
+                return (object.sides * object.radius * object.radius * Math.sin(2 * Math.PI / object.sides)) / 2;
+            }
+            if (object.type === 'star') {
+                const outerArea = (object.points * object.outerRadius * object.outerRadius * Math.sin(2 * Math.PI / object.points)) / 2;
+                const innerArea = (object.points * object.innerRadius * object.innerRadius * Math.sin(2 * Math.PI / object.points)) / 2;
+                return (outerArea + innerArea) / 2;
+            }
+            if (object.type === 'polyline' && object.closed) {
+                // Shoelace formula for polygon area
+                const points = object.points;
+                if (points.length < 3) return 0;
+                let area = 0;
+                for (let i = 0; i < points.length; i++) {
+                    const j = (i + 1) % points.length;
+                    area += points[i].x * points[j].y;
+                    area -= points[j].x * points[i].y;
+                }
+                return Math.abs(area / 2);
+            }
+            if (object.type === 'image') {
+                return object.width * object.height;
+            }
+            return 0;
+        }
+
+        function handleWheel(event) {
+            event.preventDefault();
+            const factor = event.deltaY < 0 ? 1.08 : 1 / 1.08;
+            zoomBy(factor, event.clientX, event.clientY);
+        }
+
+        function zoomBy(factor, clientX, clientY) {
+            const previousScale = state.camera.scale;
+            const nextScale = Math.max(0.1, Math.min(8, previousScale * factor));
+            const rect = els.designSurface.getBoundingClientRect();
+            const px = clientX ?? rect.left + rect.width / 2;
+            const py = clientY ?? rect.top + rect.height / 2;
+            
+            // Convert client coordinates to SVG coordinates
+            const svgX = ((px - rect.left) / rect.width) * state.document.width;
+            const svgY = ((py - rect.top) / rect.height) * state.document.height;
+            
+            // Calculate world coordinates at zoom point
+            const worldX = (svgX - state.camera.x) / previousScale;
+            const worldY = (svgY - state.camera.y) / previousScale;
+
+            state.camera.scale = nextScale;
+            state.camera.x = svgX - worldX * nextScale;
+            state.camera.y = svgY - worldY * nextScale;
+            renderCanvas();
+            renderMetrics();
+        }
+
+        function fitCanvas() {
+            // Reset camera to show full canvas (viewBox now matches document dimensions)
+            state.camera.scale = 1;
+            state.camera.x = 0;
+            state.camera.y = 0;
+            renderCanvas();
+            renderMetrics();
+        }
+
+        function zoomToExtent() {
+            if (state.objects.length === 0) {
+                fitCanvas();
+                return;
+            }
+
+            // Calculate bounding box of all objects
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+
+            state.objects.forEach((object) => {
+                const bounds = getObjectBounds(object);
+                const objMinX = object.x + bounds.x;
+                const objMinY = object.y + bounds.y;
+                const objMaxX = object.x + bounds.x + bounds.width;
+                const objMaxY = object.y + bounds.y + bounds.height;
+
+                minX = Math.min(minX, objMinX);
+                minY = Math.min(minY, objMinY);
+                maxX = Math.max(maxX, objMaxX);
+                maxY = Math.max(maxY, objMaxY);
+            });
+
+            const extentWidth = maxX - minX;
+            const extentHeight = maxY - minY;
+            const centerX = (minX + maxX) / 2;
+            const centerY = (minY + maxY) / 2;
+
+            // viewBox now matches document dimensions
+            const width = state.document.width;
+            const height = state.document.height;
+            const padding = Math.min(width, height) * 0.1; // 10% padding
+
+            const scale = Math.min(
+                (width - padding * 2) / extentWidth,
+                (height - padding * 2) / extentHeight
+            );
+
+            state.camera.scale = Number.isFinite(scale) && scale > 0 ? Math.min(scale, 4) : 1;
+            state.camera.x = width / 2 - centerX * state.camera.scale;
+            state.camera.y = height / 2 - centerY * state.camera.scale;
+
+            renderCanvas();
+            renderMetrics();
+        }
+
+        function clientToWorld(clientX, clientY) {
+            const svg = els.designSurface;
+            const rect = svg.getBoundingClientRect();
+            
+            // Convert client coordinates to SVG coordinates
+            const svgX = ((clientX - rect.left) / rect.width) * state.document.width;
+            const svgY = ((clientY - rect.top) / rect.height) * state.document.height;
+            
+            // Apply inverse camera transform
+            return {
+                x: (svgX - state.camera.x) / state.camera.scale,
+                y: (svgY - state.camera.y) / state.camera.scale
+            };
+        }
+
+        function saveScene() {
+            const scene = JSON.stringify({
+                document: state.document,
+                objects: state.objects
+            }, null, 2);
+            downloadBlob(new Blob([scene], { type: 'application/json' }), 'vector-scene.json');
+            setStatus('Scene saved');
+        }
+
+        function loadSceneFromFile(event) {
+            const file = event.target.files?.[0];
+            if (!file) {
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const parsed = JSON.parse(String(reader.result));
+                    if (!parsed.document || !Array.isArray(parsed.objects)) {
+                        throw new Error('Invalid scene file');
+                    }
+
+                    state.document = {
+                        width: Number(parsed.document.width) || 1200,
+                        height: Number(parsed.document.height) || 800,
+                        units: parsed.document.units || 'mm',
+                        gridSize: Number(parsed.document.gridSize) || 25,
+                        showGrid: Boolean(parsed.document.showGrid),
+                        snapToGrid: Boolean(parsed.document.snapToGrid)
+                    };
+                    state.previousUnits = state.document.units;
+                    state.objects = parsed.objects.map((object) => ({ ...object }));
+                    state.selectedId = null;
+                    setStatus(`Loaded ${file.name}`);
+                    render();
+                    fitCanvas();
+                } catch (error) {
+                    alert(`Could not load scene: ${error.message}`);
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function loadImageFromFile(event) {
+            const file = event.target.files?.[0];
+            if (!file) {
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = () => {
+                const image = new Image();
+                image.onload = () => {
+                    const scale = Math.min(1, 280 / Math.max(image.width, image.height));
+                    const object = {
+                        id: `obj-${crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`}`,
+                        type: 'image',
+                        name: `Image ${state.counters.image}`,
+                        x: state.document.width / 2,
+                        y: state.document.height / 2,
+                        rotation: 0,
+                        stroke: 'none',
+                        strokeWidth: 0,
+                        fill: 'none',
+                        opacity: 1,
+                        locked: false,
+                        href: String(reader.result),
+                        width: Math.max(40, Math.round(image.width * scale)),
+                        height: Math.max(40, Math.round(image.height * scale)),
+                        preserveAspect: true
+                    };
+                    state.counters.image += 1;
+                    state.objects.push(object);
+                    state.selectedId = object.id;
+                    setStatus(`Placed ${file.name}`);
+                    render();
+                };
+                image.src = String(reader.result);
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function exportSvg() {
+            const exportRoot = document.createElementNS(svgNs, 'svg');
+            exportRoot.setAttribute('xmlns', svgNs);
+            exportRoot.setAttribute('width', state.document.width);
+            exportRoot.setAttribute('height', state.document.height);
+            exportRoot.setAttribute('viewBox', `0 0 ${state.document.width} ${state.document.height}`);
+
+            const background = document.createElementNS(svgNs, 'rect');
+            background.setAttribute('x', 0);
+            background.setAttribute('y', 0);
+            background.setAttribute('width', state.document.width);
+            background.setAttribute('height', state.document.height);
+            background.setAttribute('fill', 'white');
+            exportRoot.appendChild(background);
+
+            state.objects.forEach((object) => {
+                const element = buildSvgObject(object);
+                if (!element) {
+                    return;
+                }
+                const selectionOutline = element.querySelector('rect[stroke-dasharray]');
+                if (selectionOutline) {
+                    selectionOutline.remove();
+                }
+                exportRoot.appendChild(element);
+            });
+
+            const svgText = new XMLSerializer().serializeToString(exportRoot);
+            downloadBlob(new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' }), 'vector-design.svg');
+            setStatus('SVG exported');
+        }
+
+        function exportPng() {
+            const exportRoot = document.createElementNS(svgNs, 'svg');
+            exportRoot.setAttribute('xmlns', svgNs);
+            exportRoot.setAttribute('width', state.document.width);
+            exportRoot.setAttribute('height', state.document.height);
+            exportRoot.setAttribute('viewBox', `0 0 ${state.document.width} ${state.document.height}`);
+
+            const background = document.createElementNS(svgNs, 'rect');
+            background.setAttribute('x', 0);
+            background.setAttribute('y', 0);
+            background.setAttribute('width', state.document.width);
+            background.setAttribute('height', state.document.height);
+            background.setAttribute('fill', 'white');
+            exportRoot.appendChild(background);
+
+            state.objects.forEach((object) => {
+                const element = buildSvgObject(object);
+                const selectionOutline = element?.querySelector('rect[stroke-dasharray]');
+                if (selectionOutline) {
+                    selectionOutline.remove();
+                }
+                if (element) {
+                    exportRoot.appendChild(element);
+                }
+            });
+
+            const svgText = new XMLSerializer().serializeToString(exportRoot);
+            const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const image = new Image();
+            image.onload = () => {
+                const canvas = document.createElement('canvas');
+                canvas.width = state.document.width;
+                canvas.height = state.document.height;
+                const context = canvas.getContext('2d');
+                context.fillStyle = '#ffffff';
+                context.fillRect(0, 0, canvas.width, canvas.height);
+                context.drawImage(image, 0, 0);
+                canvas.toBlob((pngBlob) => {
+                    if (pngBlob) {
+                        downloadBlob(pngBlob, 'vector-design.png');
+                        setStatus('PNG exported');
+                    }
+                    URL.revokeObjectURL(url);
+                });
+            };
+            image.src = url;
+        }
+
+        function formatDxfNumber(value) {
+            const numeric = Number(value);
+            if (!Number.isFinite(numeric)) {
+                return '0.0000';
+            }
+            return numeric.toFixed(4);
+        }
+
+        function sanitizeDxfText(value) {
+            return String(value ?? '')
+                .replace(/\r?\n/g, ' ')
+                .replace(/\^/g, '^^');
+        }
+
+        function toDxfPoint(point) {
+            return {
+                x: Number(point.x) || 0,
+                y: state.document.height - (Number(point.y) || 0)
+            };
+        }
+
+        function transformObjectPoints(object, points) {
+            const rotation = (object.rotation || 0) * Math.PI / 180;
+            const cosine = Math.cos(rotation);
+            const sine = Math.sin(rotation);
+            return points.map((point) => ({
+                x: object.x + point.x * cosine - point.y * sine,
+                y: object.y + point.x * sine + point.y * cosine
+            }));
+        }
+
+        function buildOvalPolylinePoints(object, segments = 72) {
+            const points = [];
+            const rx = Math.max(1, Number(object.radiusX) || 0);
+            const ry = Math.max(1, Number(object.radiusY) || 0);
+            for (let index = 0; index < segments; index += 1) {
+                const angle = (Math.PI * 2 * index) / segments;
+                points.push({
+                    x: Math.cos(angle) * rx,
+                    y: Math.sin(angle) * ry
+                });
+            }
+            return transformObjectPoints(object, points).map(toDxfPoint);
+        }
+
+        function getDxfEntitiesForObject(object) {
+            if (object.type === 'image') {
+                return [];
+            }
+
+            if (object.type === 'rectangle') {
+                const halfWidth = object.width / 2;
+                const halfHeight = object.height / 2;
+                return [{
+                    type: 'polyline',
+                    closed: true,
+                    points: transformObjectPoints(object, [
+                        { x: -halfWidth, y: -halfHeight },
+                        { x: halfWidth, y: -halfHeight },
+                        { x: halfWidth, y: halfHeight },
+                        { x: -halfWidth, y: halfHeight }
+                    ]).map(toDxfPoint)
+                }];
+            }
+
+            if (object.type === 'triangle') {
+                const halfWidth = object.width / 2;
+                const halfHeight = object.height / 2;
+                return [{
+                    type: 'polyline',
+                    closed: true,
+                    points: transformObjectPoints(object, [
+                        { x: 0, y: -halfHeight },
+                        { x: halfWidth, y: halfHeight },
+                        { x: -halfWidth, y: halfHeight }
+                    ]).map(toDxfPoint)
+                }];
+            }
+
+            if (object.type === 'polygon') {
+                return [{
+                    type: 'polyline',
+                    closed: true,
+                    points: transformObjectPoints(object, buildRegularPolygonPoints(object.sides, object.radius)).map(toDxfPoint)
+                }];
+            }
+
+            if (object.type === 'star') {
+                return [{
+                    type: 'polyline',
+                    closed: true,
+                    points: transformObjectPoints(object, buildStarPoints(object.points, object.outerRadius, object.innerRadius)).map(toDxfPoint)
+                }];
+            }
+
+            if (object.type === 'polyline') {
+                return [{
+                    type: 'polyline',
+                    closed: Boolean(object.closed),
+                    points: transformObjectPoints(object, object.points || []).map(toDxfPoint)
+                }];
+            }
+
+            if (object.type === 'circle') {
+                return [{
+                    type: 'circle',
+                    center: toDxfPoint({ x: object.x, y: object.y }),
+                    radius: Math.max(0.0001, Number(object.radius) || 0)
+                }];
+            }
+
+            if (object.type === 'oval') {
+                return [{
+                    type: 'polyline',
+                    closed: true,
+                    points: buildOvalPolylinePoints(object)
+                }];
+            }
+
+            if (object.type === 'text') {
+                const baselinePoint = transformObjectPoints(object, [{ x: 0, y: (object.fontSize || 72) * 0.33 }])[0];
+                return [{
+                    type: 'text',
+                    point: toDxfPoint(baselinePoint),
+                    text: sanitizeDxfText(object.text),
+                    height: Math.max(1, Number(object.fontSize) || 72),
+                    rotation: -(Number(object.rotation) || 0)
+                }];
+            }
+
+            if (object.type === 'vectorText') {
+                return buildVectorTextSegments(object)
+                    .filter((segment) => segment.length >= 2)
+                    .map((segment) => ({
+                        type: 'polyline',
+                        closed: false,
+                        points: transformObjectPoints(object, segment).map(toDxfPoint)
+                    }));
+            }
+
+            if (object.type === 'vectorPath') {
+                return (object.contours || [])
+                    .filter((contour) => contour.points.length >= 2)
+                    .map((contour) => ({
+                        type: 'polyline',
+                        closed: contour.closed,
+                        points: transformObjectPoints(object, contour.points).map(toDxfPoint)
+                    }));
+            }
+
+            return [];
+        }
+
+        function getDxfExtents(entities) {
+            let minX = Infinity;
+            let minY = Infinity;
+            let maxX = -Infinity;
+            let maxY = -Infinity;
+
+            const includePoint = (point) => {
+                minX = Math.min(minX, point.x);
+                minY = Math.min(minY, point.y);
+                maxX = Math.max(maxX, point.x);
+                maxY = Math.max(maxY, point.y);
+            };
+
+            entities.forEach((entity) => {
+                if (entity.type === 'circle') {
+                    includePoint({ x: entity.center.x - entity.radius, y: entity.center.y - entity.radius });
+                    includePoint({ x: entity.center.x + entity.radius, y: entity.center.y + entity.radius });
+                    return;
+                }
+
+                if (entity.type === 'text') {
+                    includePoint(entity.point);
+                    includePoint({ x: entity.point.x + entity.height, y: entity.point.y + entity.height });
+                    return;
+                }
+
+                entity.points.forEach(includePoint);
+            });
+
+            if (!Number.isFinite(minX) || !Number.isFinite(minY) || !Number.isFinite(maxX) || !Number.isFinite(maxY)) {
+                return {
+                    minX: 0,
+                    minY: 0,
+                    maxX: Math.max(1, Number(state.document.width) || 1),
+                    maxY: Math.max(1, Number(state.document.height) || 1)
+                };
+            }
+
+            if (minX === maxX) {
+                minX -= 0.5;
+                maxX += 0.5;
+            }
+
+            if (minY === maxY) {
+                minY -= 0.5;
+                maxY += 0.5;
+            }
+
+            const margin = 10;
+            return {
+                minX: minX - margin,
+                minY: minY - margin,
+                maxX: maxX + margin,
+                maxY: maxY + margin
+            };
+        }
+
+        function exportDxf() {
+            try {
+                const objectsToExport = state.selectedId
+                    ? state.objects.filter((obj) => obj.id === state.selectedId)
+                    : state.objects;
+
+                if (objectsToExport.length === 0) {
+                    setStatus('No objects to export');
+                    return;
+                }
+
+                const skippedObjects = [];
+                const entities = [];
+                objectsToExport.forEach((object) => {
+                    const objectEntities = getDxfEntitiesForObject(object);
+                    if (objectEntities.length === 0) {
+                        skippedObjects.push(object.name || object.type);
+                        return;
+                    }
+                    entities.push(...objectEntities);
+                });
+
+                if (entities.length === 0) {
+                    setStatus(skippedObjects.length
+                        ? `DXF export skipped unsupported objects: ${skippedObjects.join(', ')}`
+                        : 'No supported vector objects to export');
+                    return;
+                }
+
+                const extents = getDxfExtents(entities);
+                const dxf = [];
+                const add = (code, value) => {
+                    dxf.push(String(code));
+                    dxf.push(String(value));
+                };
+
+                add(0, 'SECTION');
+                add(2, 'HEADER');
+                add(9, '$ACADVER');
+                add(1, 'AC1009');
+                add(9, '$EXTMIN');
+                add(10, formatDxfNumber(extents.minX));
+                add(20, formatDxfNumber(extents.minY));
+                add(30, '0.0000');
+                add(9, '$EXTMAX');
+                add(10, formatDxfNumber(extents.maxX));
+                add(20, formatDxfNumber(extents.maxY));
+                add(30, '0.0000');
+                add(0, 'ENDSEC');
+
+                add(0, 'SECTION');
+                add(2, 'TABLES');
+                add(0, 'TABLE');
+                add(2, 'LTYPE');
+                add(70, 1);
+                add(0, 'LTYPE');
+                add(2, 'CONTINUOUS');
+                add(70, 0);
+                add(3, 'Solid line');
+                add(72, 65);
+                add(73, 0);
+                add(40, '0.0000');
+                add(0, 'ENDTAB');
+                add(0, 'TABLE');
+                add(2, 'LAYER');
+                add(70, 1);
+                add(0, 'LAYER');
+                add(2, '0');
+                add(70, 0);
+                add(62, 7);
+                add(6, 'CONTINUOUS');
+                add(0, 'ENDTAB');
+                add(0, 'TABLE');
+                add(2, 'STYLE');
+                add(70, 1);
+                add(0, 'STYLE');
+                add(2, 'STANDARD');
+                add(70, 0);
+                add(40, '0.0000');
+                add(41, '1.0000');
+                add(50, '0.0000');
+                add(71, 0);
+                add(42, '1.0000');
+                add(3, 'txt');
+                add(4, '');
+                add(0, 'ENDTAB');
+                add(0, 'ENDSEC');
+
+                add(0, 'SECTION');
+                add(2, 'ENTITIES');
+
+                entities.forEach((entity) => {
+                    if (entity.type === 'circle') {
+                        add(0, 'CIRCLE');
+                        add(8, '0');
+                        add(10, formatDxfNumber(entity.center.x));
+                        add(20, formatDxfNumber(entity.center.y));
+                        add(30, '0.0000');
+                        add(40, formatDxfNumber(entity.radius));
+                        return;
+                    }
+
+                    if (entity.type === 'text') {
+                        add(0, 'TEXT');
+                        add(8, '0');
+                        add(10, formatDxfNumber(entity.point.x));
+                        add(20, formatDxfNumber(entity.point.y));
+                        add(30, '0.0000');
+                        add(40, formatDxfNumber(entity.height));
+                        add(1, entity.text);
+                        add(7, 'STANDARD');
+                        add(50, formatDxfNumber(entity.rotation));
+                        add(72, 1);
+                        add(73, 2);
+                        add(11, formatDxfNumber(entity.point.x));
+                        add(21, formatDxfNumber(entity.point.y));
+                        add(31, '0.0000');
+                        return;
+                    }
+
+                    if (!entity.points.length) {
+                        return;
+                    }
+
+                    add(0, 'POLYLINE');
+                    add(8, '0');
+                    add(66, 1);
+                    add(70, entity.closed ? 1 : 0);
+                    entity.points.forEach((point) => {
+                        add(0, 'VERTEX');
+                        add(8, '0');
+                        add(10, formatDxfNumber(point.x));
+                        add(20, formatDxfNumber(point.y));
+                        add(30, '0.0000');
+                    });
+                    add(0, 'SEQEND');
+                });
+
+                add(0, 'ENDSEC');
+                add(0, 'EOF');
+
+                const dxfContent = dxf.join('\r\n') + '\r\n';
+                downloadBlob(new Blob([dxfContent], { type: 'application/dxf' }), 'vector-design.dxf');
+
+                const entityLabel = entities.length === 1 ? 'entity' : 'entities';
+                const skippedSuffix = skippedObjects.length
+                    ? `; skipped ${skippedObjects.length} unsupported object${skippedObjects.length === 1 ? '' : 's'}`
+                    : '';
+                setStatus(`DXF exported (${entities.length} ${entityLabel}${skippedSuffix})`);
+            } catch (error) {
+                console.error('DXF Export Error:', error);
+                setStatus('DXF export failed: ' + error.message);
+            }
+        }
+
+        function downloadBlob(blob, filename) {
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(link.href), 500);
+        }
+
+        function numberFromInput(input, fallback) {
+            const value = Number(input.value);
+            return Number.isFinite(value) ? value : fallback;
+        }
+
+        function clampNumber(value, min, max, fallback) {
+            const number = Number(value);
+            if (!Number.isFinite(number)) {
+                return fallback;
+            }
+            return Math.min(max, Math.max(min, number));
+        }
+
+        function snap(value, step) {
+            if (!step) {
+                return value;
+            }
+            return Math.round(value / step) * step;
+        }
+
+        function capitalize(text) {
+            return text.charAt(0).toUpperCase() + text.slice(1);
+        }
+
+        function formatPoint(point) {
+            return `${formatNumber(point.x)} ${formatNumber(point.y)}`;
+        }
+
+        function formatNumber(value) {
+            const number = Number(value);
+            if (!Number.isFinite(number)) {
+                return '0';
+            }
+            return Number(number.toFixed(2)).toString();
+        }
+
+        function normalizeColorInput(value, fallback) {
+            if (!value || value === 'none' || !/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(value)) {
+                return fallback;
+            }
+            if (value.length === 4) {
+                return `#${value[1]}${value[1]}${value[2]}${value[2]}${value[3]}${value[3]}`;
+            }
+            return value;
+        }
+
+        function escapeHtml(text) {
+            return String(text)
+                .replaceAll('&', '&amp;')
+                .replaceAll('<', '&lt;')
+                .replaceAll('>', '&gt;')
+                .replaceAll('"', '&quot;')
+                .replaceAll("'", '&#39;');
+        }
+
+        function escapeAttribute(text) {
+            return escapeHtml(text);
+        }
+
+        init();
+    </script>
+</body>
+</html>

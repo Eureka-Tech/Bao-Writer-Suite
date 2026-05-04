@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Screen Capture – BAO Writer Suite</title>
+  <style>
+    :root {
+      --bg:           #14110f;
+      --bg-panel:     #1b1714;
+      --bg-card:      #241e19;
+      --bg-elev:      #2c241e;
+      --border:       #4b3725;
+      --accent:       #f59e0b;
+      --accent-strong:#f97316;
+      --accent-soft:  rgba(245,158,11,0.16);
+      --accent-bg:    rgba(249, 115, 22, 0.12);
+      --text:         #e5e7eb;
+      --text-soft:    #9ca3af;
+      --danger:       #f97373;
+      --success:      #22c55e;
+      --warning:      #fbbf24;
+      --radius:       10px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(1200px 520px at 10% -15%, rgba(249,115,22,0.22), transparent 56%),
+        radial-gradient(980px 480px at 92% -20%, rgba(245,158,11,0.18), transparent 50%),
+        var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      border: 3px solid #f97316;
+      border-top: 8px solid #f59e0b;
+      box-shadow: 
+        inset 0 0 0 1px rgba(249,115,22,0.65), 
+        inset 0 8px 16px rgba(249,115,22,0.15),
+        inset 0 0 80px rgba(0,0,0,0.3);
+    }
+
+    /* ── Screens ── */
+    .screen { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+    .screen.hidden { display: none !important; }
+
+    /* ── Toolbar ── */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: linear-gradient(
+        90deg,
+        rgba(249, 115, 22, 0.18) 0%,
+        rgba(245, 158, 11, 0.14) 50%,
+        rgba(249, 115, 22, 0.12) 100%
+      ),
+      var(--bg-panel);
+      border-bottom: 2px solid #f59e0b;
+      border-top: 2px solid rgba(249, 115, 22, 0.4);
+      flex-shrink: 0;
+      gap: 8px;
+      box-shadow: inset 0 1px 0 rgba(249,115,22,0.25);
+    }
+    .toolbar-title {
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #fbbf24;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(245,158,11,0.3), rgba(249,115,22,0.25));
+      color: #fbbf24;
+      border: 1.5px solid #f59e0b;
+      box-shadow: 0 2px 8px rgba(249,115,22,0.3), inset 0 1px 2px rgba(255,255,255,0.1);
+      text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+    }
+    .capture-strip {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 6px;
+      color: #0c0c0c;
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      border: 1.5px solid rgba(0, 0, 0, 0.3);
+      box-shadow: 
+        inset 0 1px 0 rgba(255, 255, 255, 0.4),
+        0 4px 12px rgba(249, 115, 22, 0.4);
+      text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+    }
+    .toolbar-actions { display: flex; gap: 6px; }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-soft);
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--accent-soft); color: var(--text); border-color: var(--accent); }
+    .btn-primary {
+      background: linear-gradient(135deg, #f59e0b, #f97316);
+      color: #0c0c0c;
+      border-color: #d97706;
+      font-weight: 800;
+      box-shadow: 0 4px 12px rgba(249,115,22,0.4), inset 0 1px 0 rgba(255,255,255,0.2);
+      text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+    }
+    .btn-primary:hover { 
+      filter: brightness(1.15);
+      box-shadow: 0 6px 16px rgba(249,115,22,0.5), inset 0 1px 0 rgba(255,255,255,0.2);
+    }
+    .btn-success { border-color: var(--success); color: var(--success); }
+    .btn-success:hover { background: rgba(34,197,94,0.15); }
+    .btn-danger { border-color: var(--danger); color: var(--danger); }
+    .btn-danger:hover { background: rgba(249,115,115,0.15); }
+    .btn:disabled { opacity: 0.38; cursor: not-allowed; pointer-events: none; }
+
+    /* ══════════════════════════════════════
+       SCREEN: Mode Selection
+    ══════════════════════════════════════ */
+    #screen-mode { justify-content: flex-start; }
+
+    .mode-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      gap: 16px;
+      overflow-y: auto;
+    }
+    .mode-intro { text-align: center; max-width: 420px; }
+    .mode-intro h2 { font-size: 18px; font-weight: 700; margin-bottom: 7px; }
+    .mode-intro p  { font-size: 12px; color: var(--text-soft); line-height: 1.6; }
+
+    .mode-cards { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 430px; }
+
+    .mode-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 14px 16px;
+      border-radius: var(--radius);
+      border: 1.5px solid var(--border);
+      background: linear-gradient(135deg, rgba(31, 24, 18, 0.8), rgba(36, 30, 25, 0.9));
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: left;
+      width: 100%;
+      font-family: inherit;
+      color: var(--text);
+    }
+    .mode-card:hover { 
+      border-color: #f59e0b;
+      background: linear-gradient(135deg, rgba(249,115,22,0.15), rgba(245,158,11,0.1));
+      box-shadow: 0 0 20px rgba(249,115,22,0.25), inset 0 0 0 1px rgba(249,115,22,0.2);
+    }
+    .mode-card-icon { font-size: 26px; line-height: 1; flex-shrink: 0; padding-top: 2px; }
+    .mode-card-body  { flex: 1; }
+    .mode-card-title { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+    .mode-card-desc  { font-size: 11px; color: var(--text-soft); line-height: 1.5; }
+    .mode-card-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-top: 5px;
+    }
+    .mode-card-tag.saved { background: rgba(56,189,248,0.18); color: var(--accent); }
+
+    .mode-footer {
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-soft);
+      line-height: 1.6;
+      max-width: 380px;
+    }
+
+    /* ══════════════════════════════════════
+       SCREEN: Region Selection
+    ══════════════════════════════════════ */
+    #screen-region { position: relative; background: #000; }
+
+    #region-canvas {
+      display: block;
+      flex: 1;
+      width: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .region-instruction {
+      position: absolute;
+      top: 50px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15,23,42,0.88);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 12px;
+      color: var(--text);
+      text-align: center;
+      pointer-events: none;
+      backdrop-filter: blur(4px);
+      white-space: nowrap;
+    }
+
+    .region-size-hint {
+      position: fixed;
+      background: rgba(15,23,42,0.92);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-family: monospace;
+      color: var(--accent);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .region-confirm-bar {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: rgba(15,23,42,0.92);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 16px;
+      backdrop-filter: blur(4px);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .region-confirm-dims {
+      font-size: 12px;
+      color: var(--text-soft);
+      font-variant-numeric: tabular-nums;
+      padding: 0 4px;
+    }
+
+    /* ══════════════════════════════════════
+       SCREEN: Scroll Capture
+    ══════════════════════════════════════ */
+    #screen-scroll { overflow: hidden; }
+
+    .scroll-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px 14px;
+      overflow: hidden;
+    }
+
+    .scroll-instructions {
+      font-size: 12px;
+      color: var(--text-soft);
+      line-height: 1.6;
+      background: var(--bg-card);
+      border-radius: 8px;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .scroll-instructions strong { color: var(--text); }
+
+    .scroll-stitch-preview {
+      flex: 1;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: repeating-conic-gradient(#1a2340 0% 25%, #0f172a 0% 50%) 0 0 / 16px 16px;
+      min-height: 80px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+    }
+    .scroll-stitch-preview canvas { display: block; max-width: 100%; }
+
+    .overlap-info {
+      font-size: 11px;
+      color: var(--text-soft);
+      text-align: center;
+      min-height: 16px;
+      flex-shrink: 0;
+    }
+    .overlap-info.good { color: var(--success); }
+    .overlap-info.warn { color: var(--warning); }
+
+    .scroll-controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      flex-shrink: 0;
+      padding-bottom: 2px;
+    }
+
+    .frame-counter {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      padding: 0 6px;
+    }
+
+    /* ══════════════════════════════════════
+       SCREEN: Preview & Export
+    ══════════════════════════════════════ */
+    #screen-preview { overflow: hidden; }
+
+    .preview-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px 14px;
+      overflow: hidden;
+    }
+
+    .preview-image-wrap {
+      flex: 1;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: repeating-conic-gradient(#1a2340 0% 25%, #0f172a 0% 50%) 0 0 / 20px 20px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+    }
+    .preview-image-wrap img { max-width: 100%; display: block; }
+
+    .preview-info {
+      font-size: 12px;
+      color: var(--text-soft);
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .preview-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* ── Spinner ── */
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-size: 12px;
+      color: var(--text);
+      opacity: 0;
+      transition: opacity 0.2s;
+      pointer-events: none;
+      z-index: 9999;
+      white-space: nowrap;
+    }
+    #toast.show  { opacity: 1; }
+    #toast.success { border-color: var(--success); color: var(--success); }
+    #toast.error   { border-color: var(--danger);  color: var(--danger);  }
+    #toast.warn    { border-color: var(--warning);  color: var(--warning); }
+
+    /* ── Unsupported Banner ── */
+    #unsupported-banner {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 10000;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 24px;
+      text-align: center;
+    }
+    #unsupported-banner.show { display: flex; }
+    #unsupported-banner code {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+     SCREEN 1: Mode Selection
+══════════════════════════════════════ -->
+<div id="screen-mode" class="screen">
+  <div class="toolbar">
+    <div class="toolbar-title">
+      📷 Screen Capture
+      <span class="capture-strip">Capture Mode</span>
+      <span class="badge">BAO Writer Suite</span>
+    </div>
+    <div class="toolbar-actions">
+      <button class="btn btn-danger" id="btn-cancel-mode">✕ Close</button>
+    </div>
+  </div>
+
+  <div class="mode-content">
+    <div class="mode-intro">
+      <h2>Choose Capture Mode</h2>
+      <p>Select how you want to capture your screen.<br>
+         The result lands directly in the Image Editor.</p>
+    </div>
+
+    <div class="mode-cards">
+      <!-- Region -->
+      <button class="mode-card" id="mode-region">
+        <div class="mode-card-icon">✂️</div>
+        <div class="mode-card-body">
+          <div class="mode-card-title">Region Capture</div>
+          <div class="mode-card-desc">Share your screen, then drag to select exactly the area you want to capture.</div>
+        </div>
+      </button>
+
+      <!-- Fixed Region -->
+      <button class="mode-card" id="mode-fixed">
+        <div class="mode-card-icon">📌</div>
+        <div class="mode-card-body">
+          <div class="mode-card-title">Fixed Region</div>
+          <div class="mode-card-desc">Reuse the same crop rectangle for repeated captures — perfect for multi-step documentation.</div>
+          <div id="fixed-region-tag" class="mode-card-tag" style="display:none"></div>
+        </div>
+      </button>
+
+      <!-- Scrolling Page -->
+      <button class="mode-card" id="mode-scroll">
+        <div class="mode-card-icon">📜</div>
+        <div class="mode-card-body">
+          <div class="mode-card-title">Scrolling Page</div>
+          <div class="mode-card-desc">Capture a long web page by scrolling and stitching frames automatically. Works with any visible browser tab.</div>
+        </div>
+      </button>
+    </div>
+
+    <p class="mode-footer">
+    <label class="mode-footer" style="display:flex; align-items:center; gap:8px; cursor:pointer; user-select:none;">
+      <input type="checkbox" id="hide-pointer-chk" style="width:14px; height:14px; accent-color:var(--accent); cursor:pointer;">
+      <span>Hide mouse pointer in capture</span>
+    </label>
+    <label class="mode-footer" style="display:flex; align-items:center; gap:8px; cursor:pointer; user-select:none; margin-top:8px;">
+      <span>Prefer source:</span>
+      <select id="capture-source-pref" style="background:var(--bg-elev); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:5px 8px;">
+        <option value="any">Ask every time</option>
+        <option value="tab">Chrome tab</option>
+        <option value="window">Window</option>
+        <option value="screen">Entire screen</option>
+      </select>
+    </label>
+    <label class="mode-footer" style="display:flex; align-items:center; gap:8px; cursor:pointer; user-select:none; margin-top:8px;">
+      <input type="checkbox" id="full-window-capture-chk" style="width:14px; height:14px; accent-color:var(--accent); cursor:pointer;">
+      <span>If shared source is a window, use full window (skip area select)</span>
+    </label>
+    <label class="mode-footer" style="display:flex; align-items:center; gap:8px; cursor:pointer; user-select:none; margin-top:8px;">
+      <span>After capture:</span>
+      <select id="post-capture-destination" style="background:var(--bg-elev); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:5px 8px;">
+        <option value="preview">Show preview first</option>
+        <option value="writer">Send straight to Writer</option>
+        <option value="imageeditor">Open straight in Image Editor</option>
+      </select>
+    </label>
+    <div class="mode-footer" id="source-hint" style="font-size:11px; line-height:1.6; margin-top:8px; border:1px solid var(--border); border-radius:8px; padding:8px 10px; background:var(--bg-elev);">
+      Hint: <strong>Prefer source</strong> guides the picker, but the browser still decides what you can choose.<br>
+      <strong>Full window skip</strong> only applies when the shared source is detected as <strong>Window</strong>.
+    </div>
+    <p class="mode-footer">
+      Your browser will ask you to choose what to share.<br>
+      The capture only happens after you confirm — nothing is sent to any server.
+    </p>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN 2: Region Selection
+══════════════════════════════════════ -->
+<div id="screen-region" class="screen hidden">
+  <canvas id="region-canvas"></canvas>
+  <div class="region-instruction" id="region-instruction">
+    Drag to select the area you want to capture
+  </div>
+  <div class="region-size-hint" id="region-size-hint" style="display:none"></div>
+  <div class="region-confirm-bar" id="region-confirm-bar" style="display:none">
+    <span class="region-confirm-dims" id="region-confirm-dims"></span>
+    <button class="btn btn-primary" id="btn-confirm-region">✔ Capture This Region</button>
+    <button class="btn" id="btn-redraw-region">↺ Redraw</button>
+    <button class="btn btn-danger" id="btn-cancel-region">✕ Cancel</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN 3: Scroll Capture
+══════════════════════════════════════ -->
+<div id="screen-scroll" class="screen hidden">
+  <div class="toolbar">
+    <div class="toolbar-title">
+      📜 Scroll Capture
+      <span class="frame-counter" id="scroll-frame-count">0 frames</span>
+    </div>
+    <div class="toolbar-actions">
+      <button class="btn btn-danger" id="btn-cancel-scroll">✕ Discard</button>
+    </div>
+  </div>
+
+  <div class="scroll-body">
+    <div class="scroll-instructions" id="scroll-instructions">
+      <strong>Step 1:</strong> Scroll the page to the <em>very top</em>, then click
+      <strong>Capture First Frame</strong> to begin.
+    </div>
+
+    <div class="scroll-stitch-preview" id="scroll-stitch-preview">
+      <canvas id="stitch-canvas"></canvas>
+    </div>
+
+    <div class="overlap-info" id="overlap-info"></div>
+
+    <div class="scroll-controls">
+      <button class="btn btn-primary" id="btn-capture-frame">📸 Capture First Frame</button>
+      <button class="btn btn-success" id="btn-stitch-done" disabled>✔ Done — Stitch It</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN 4: Preview & Export
+══════════════════════════════════════ -->
+<div id="screen-preview" class="screen hidden">
+  <div class="toolbar">
+    <div class="toolbar-title">🖼️ Capture Preview</div>
+    <div class="toolbar-actions">
+      <button class="btn" id="btn-recapture">↩ Capture Again</button>
+    </div>
+  </div>
+
+  <div class="preview-body">
+    <div class="preview-image-wrap">
+      <img id="preview-img" alt="Captured image">
+    </div>
+    <div class="preview-info" id="preview-info"></div>
+    <div class="preview-actions">
+      <button class="btn btn-primary" id="btn-send-to-opener"  style="display:none">📄 Insert into Writer</button>
+      <button class="btn btn-primary" id="btn-open-in-editor"  style="display:none">🖼 Send to Image Editor</button>
+      <button class="btn btn-success"  id="btn-download-capture">💾 Download PNG</button>
+      <button class="btn"              id="btn-copy-capture">📋 Copy to Clipboard</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     Unsupported Browser Banner
+══════════════════════════════════════ -->
+<div id="unsupported-banner">
+  <div style="font-size:40px">⚠️</div>
+  <h2 style="font-size:18px">Screen Capture Not Supported</h2>
+  <p style="font-size:13px; color:var(--text-soft); max-width:360px; line-height:1.7;">
+    Your browser doesn't support <code>getDisplayMedia()</code>.<br>
+    Please use <strong>Google Chrome</strong> or <strong>Microsoft Edge</strong> (version 79+).
+  </p>
+  <button class="btn btn-danger" onclick="window.close()">Close Window</button>
+</div>
+
+<!-- Hidden video for live capture stream -->
+<video id="capture-video" autoplay muted playsinline
+  style="position:absolute; left:-9999px; top:0; width:1px; height:1px;"></video>
+
+<!-- Toast notification -->
+<div id="toast"></div>
+
+<script src="suite-badge-helper.js"></script>
+<script>
+'use strict';
+
+// ── Compatibility check ───────────────────────────────────────────────────────
+if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+  document.getElementById('unsupported-banner').classList.add('show');
+}
+
+// ── Constants ─────────────────────────────────────────────────────────────────
+const FIXED_REGION_KEY = 'bao_writer_fixed_capture_region';
+const CAPTURE_SOURCE_PREF_KEY = 'bao_writer_capture_source_pref';
+const FULL_WINDOW_CAPTURE_KEY = 'bao_writer_full_window_capture';
+const LAST_DETECTED_SOURCE_KEY = 'bao_writer_last_detected_display_surface';
+const CAPTURE_DESTINATION_KEY = 'bao_writer_capture_destination';
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let captureMode         = null;  // 'region' | 'fixed' | 'scroll'
+let captureStream       = null;  // MediaStream
+let capturedFrameCanvas = null;  // offscreen canvas: the full grabbed still frame
+let savedFixedRegion    = null;  // { x, y, w, h } loaded from localStorage
+let captureSourcePref   = 'any'; // 'any' | 'tab' | 'window' | 'screen'
+let fullWindowCapture   = false; // when true, window share skips region selection
+let captureDestination  = 'preview'; // 'preview' | 'writer' | 'imageeditor'
+let scrollRegion        = null;  // { x, y, w, h } fixed crop for scroll mode
+let scrollState         = 'awaiting-first'; // 'awaiting-first' | 'awaiting-next'
+let scrollFrameCount    = 0;
+let captureDataURL      = null;  // final result data URL
+let sharedDisplaySurface = null; // 'browser' | 'window' | 'monitor' | null
+let lastDetectedSurface = null;  // persisted display surface hint
+
+// Region draw state
+let regionDraw = { active: false, startX: 0, startY: 0, rect: null };
+
+// ── DOM references ─────────────────────────────────────────────────────────────
+const screenMode    = document.getElementById('screen-mode');
+const screenRegion  = document.getElementById('screen-region');
+const screenScroll  = document.getElementById('screen-scroll');
+const screenPreview = document.getElementById('screen-preview');
+const captureVideo  = document.getElementById('capture-video');
+
+const regionCanvas      = document.getElementById('region-canvas');
+const regionCtx         = regionCanvas.getContext('2d');
+const regionInstruction = document.getElementById('region-instruction');
+const regionSizeHint    = document.getElementById('region-size-hint');
+const regionConfirmBar  = document.getElementById('region-confirm-bar');
+const regionConfirmDims = document.getElementById('region-confirm-dims');
+
+const stitchCanvas       = document.getElementById('stitch-canvas');
+const stitchCtx          = stitchCanvas.getContext('2d');
+const scrollFrameCountEl = document.getElementById('scroll-frame-count');
+const scrollInstructions = document.getElementById('scroll-instructions');
+const overlapInfoEl      = document.getElementById('overlap-info');
+const btnCaptureFrame    = document.getElementById('btn-capture-frame');
+const btnStitchDone      = document.getElementById('btn-stitch-done');
+
+const previewImg  = document.getElementById('preview-img');
+const previewInfo = document.getElementById('preview-info');
+const sourcePrefSelect = document.getElementById('capture-source-pref');
+const fullWindowChk = document.getElementById('full-window-capture-chk');
+const destinationSelect = document.getElementById('post-capture-destination');
+const sourceHintEl = document.getElementById('source-hint');
+
+function bringCaptureWindowToFront() {
+  try { window.focus(); } catch {}
+}
+
+function prettySurfaceName(surface) {
+  if (surface === 'window') return 'Window';
+  if (surface === 'browser') return 'Chrome tab';
+  if (surface === 'monitor') return 'Entire screen';
+  return 'Unknown';
+}
+
+function updateSourceHint() {
+  if (!sourceHintEl) return;
+  const pref = sourcePrefSelect ? sourcePrefSelect.value : captureSourcePref;
+  const prefLabel = pref === 'tab' ? 'Chrome tab' : pref === 'window' ? 'Window' : pref === 'screen' ? 'Entire screen' : 'Ask every time';
+  const fullOn = fullWindowChk && fullWindowChk.checked;
+  const last = lastDetectedSurface ? prettySurfaceName(lastDetectedSurface) : 'No capture yet';
+  let badgeText = 'Pending';
+  let badgeBg = '#374151';
+  let badgeFg = '#d1d5db';
+  if (lastDetectedSurface) {
+    if (fullOn && lastDetectedSurface === 'window') {
+      badgeText = 'Ready: Full-window skip will trigger';
+      badgeBg = '#14532d';
+      badgeFg = '#86efac';
+    } else {
+      badgeText = 'Area select will be shown';
+      badgeBg = '#78350f';
+      badgeFg = '#fcd34d';
+    }
+  }
+  const badgeHtml = `<span style="display:inline-flex; align-items:center; gap:6px; margin-top:6px; padding:3px 8px; border-radius:999px; font-size:10px; font-weight:700; letter-spacing:.02em; background:${badgeBg}; color:${badgeFg}; border:1px solid rgba(255,255,255,0.15);">● ${badgeText}</span>`;
+  sourceHintEl.innerHTML =
+    `Hint: <strong>Prefer source</strong> is set to <strong>${prefLabel}</strong>.<br>` +
+    `<strong>Last detected shared source:</strong> <strong>${last}</strong>.<br>` +
+    `${fullOn ? 'Full window skip is <strong>ON</strong> and triggers only when detected source is <strong>Window</strong>.' : 'Full window skip is <strong>OFF</strong>.'}<br>` +
+    badgeHtml;
+}
+
+// ── Initialise ────────────────────────────────────────────────────────────────
+function init() {
+  try {
+    const saved = localStorage.getItem(FIXED_REGION_KEY);
+    if (saved) {
+      savedFixedRegion = JSON.parse(saved);
+      const tag = document.getElementById('fixed-region-tag');
+      tag.textContent = `Saved: ${Math.round(savedFixedRegion.w)} × ${Math.round(savedFixedRegion.h)} px`;
+      tag.classList.add('saved');
+      tag.style.display = 'inline-block';
+    }
+
+    const sourcePref = localStorage.getItem(CAPTURE_SOURCE_PREF_KEY);
+    if (sourcePref === 'tab' || sourcePref === 'window' || sourcePref === 'screen' || sourcePref === 'any') {
+      captureSourcePref = sourcePref;
+    }
+
+    fullWindowCapture = localStorage.getItem(FULL_WINDOW_CAPTURE_KEY) === 'true';
+    const destination = localStorage.getItem(CAPTURE_DESTINATION_KEY);
+    if (destination === 'preview' || destination === 'writer' || destination === 'imageeditor') {
+      captureDestination = destination;
+    }
+    const detected = localStorage.getItem(LAST_DETECTED_SOURCE_KEY);
+    if (detected === 'browser' || detected === 'window' || detected === 'monitor') {
+      lastDetectedSurface = detected;
+    }
+  } catch { /* localStorage may not be available */ }
+
+  if (sourcePrefSelect) {
+    sourcePrefSelect.value = captureSourcePref;
+    sourcePrefSelect.addEventListener('change', () => {
+      captureSourcePref = sourcePrefSelect.value;
+      try { localStorage.setItem(CAPTURE_SOURCE_PREF_KEY, captureSourcePref); } catch {}
+      updateSourceHint();
+    });
+  }
+
+  if (fullWindowChk) {
+    fullWindowChk.checked = fullWindowCapture;
+    fullWindowChk.addEventListener('change', () => {
+      fullWindowCapture = !!fullWindowChk.checked;
+      try { localStorage.setItem(FULL_WINDOW_CAPTURE_KEY, String(fullWindowCapture)); } catch {}
+      updateSourceHint();
+    });
+  }
+
+  if (destinationSelect) {
+    destinationSelect.value = captureDestination;
+    destinationSelect.addEventListener('change', () => {
+      captureDestination = destinationSelect.value;
+      try { localStorage.setItem(CAPTURE_DESTINATION_KEY, captureDestination); } catch {}
+    });
+  }
+
+  updateSourceHint();
+}
+
+// ── Screen switcher ──────────────────────────────────────────────────────────
+function showScreen(id) {
+  [screenMode, screenRegion, screenScroll, screenPreview].forEach(s => s.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+let toastTimer = null;
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show' + (type ? ' ' + type : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = ''; }, 3000);
+}
+
+// ── Grab the current video frame to an offscreen canvas ──────────────────────
+function grabVideoFrame() {
+  const w = captureVideo.videoWidth;
+  const h = captureVideo.videoHeight;
+  if (!w || !h) return null;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  c.getContext('2d').drawImage(captureVideo, 0, 0);
+  return c;
+}
+
+function buildSourcePreferenceConstraints(pref) {
+  if (pref === 'tab') {
+    return { displaySurface: 'browser', preferCurrentTab: true };
+  }
+  if (pref === 'window') {
+    return { displaySurface: 'window' };
+  }
+  if (pref === 'screen') {
+    return { displaySurface: 'monitor' };
+  }
+  return {};
+}
+
+// ── Start getDisplayMedia ────────────────────────────────────────────────────
+async function startCapture(mode) {
+  captureMode = mode;
+  sharedDisplaySurface = null;
+  try {
+    const hidePointer = document.getElementById('hide-pointer-chk').checked;
+    const sourcePref = sourcePrefSelect ? sourcePrefSelect.value : captureSourcePref;
+    const sourceConstraints = buildSourcePreferenceConstraints(sourcePref);
+    captureStream = await navigator.mediaDevices.getDisplayMedia({
+      video: {
+        cursor: hidePointer ? 'never' : 'always',
+        frameRate: { ideal: 5, max: 10 },
+        ...sourceConstraints
+      },
+      audio: false
+    });
+
+    captureVideo.srcObject = captureStream;
+    const trackSettings = captureStream.getVideoTracks()[0]?.getSettings?.();
+    sharedDisplaySurface = trackSettings && trackSettings.displaySurface ? trackSettings.displaySurface : null;
+    if (sharedDisplaySurface === 'browser' || sharedDisplaySurface === 'window' || sharedDisplaySurface === 'monitor') {
+      lastDetectedSurface = sharedDisplaySurface;
+      try { localStorage.setItem(LAST_DETECTED_SOURCE_KEY, sharedDisplaySurface); } catch {}
+      updateSourceHint();
+    }
+
+    // Wait for video metadata + first valid frame
+    await new Promise((resolve) => {
+      captureVideo.onloadedmetadata = resolve;
+      setTimeout(resolve, 2000); // fallback
+    });
+    await captureVideo.play().catch(() => {});
+    await new Promise(r => setTimeout(r, 300)); // let first frame render
+    setTimeout(bringCaptureWindowToFront, 60);
+
+    // Handle user stopping the share externally
+    captureStream.getVideoTracks()[0].addEventListener('ended', onStreamEnded);
+
+    if (mode === 'scroll') {
+      // Enter scroll control UI immediately; region selection happens on first frame capture
+      scrollFrameCount = 0;
+      scrollState      = 'awaiting-first';
+      stitchCanvas.width  = 1;
+      stitchCanvas.height = 1;
+      overlapInfoEl.textContent = '';
+      showScreen('screen-scroll');
+      updateScrollUI();
+    } else {
+      // Region / Fixed: grab a still frame now, then release the stream
+      capturedFrameCanvas = grabVideoFrame();
+      stopStream();
+      if (!capturedFrameCanvas) {
+        showToast('Could not grab a frame — please try again.', 'error');
+        showScreen('screen-mode');
+        return;
+      }
+
+      if (fullWindowChk && fullWindowChk.checked && sharedDisplaySurface === 'window') {
+        finalizeCapture(capturedFrameCanvas);
+        return;
+      }
+
+      showRegionSelect(mode === 'fixed' && savedFixedRegion ? savedFixedRegion : null);
+    }
+  } catch (err) {
+    captureMode = null;
+    if (err.name !== 'NotAllowedError') {
+      showToast('Capture error: ' + err.message, 'error');
+    }
+    // NotAllowedError = user cancelled the picker — silently return
+    showScreen('screen-mode');
+  }
+}
+
+function stopStream() {
+  if (captureStream) {
+    captureStream.getTracks().forEach(t => t.stop());
+    captureStream = null;
+    captureVideo.srcObject = null;
+  }
+}
+
+function onStreamEnded() {
+  if (captureMode === 'scroll' && scrollFrameCount > 0) {
+    showToast('Screen sharing ended — click "Done — Stitch It" to finish.', 'warn');
+    btnCaptureFrame.disabled = true;
+  } else if (captureMode === 'scroll') {
+    showToast('Screen sharing was stopped.', 'warn');
+    showScreen('screen-mode');
+  }
+}
+
+// ── Region Selection ─────────────────────────────────────────────────────────
+
+/** Show the region-select screen.
+ *  @param {object|null} preselect - pre-drawn rect (fixed region reuse) */
+function showRegionSelect(preselect) {
+  regionDraw = { active: false, startX: 0, startY: 0, rect: preselect || null };
+  showScreen('screen-region');
+
+  regionCanvas.width  = window.innerWidth;
+  regionCanvas.height = window.innerHeight;
+
+  drawRegionOverlay(regionDraw.rect);
+  regionInstruction.style.display = '';
+  regionConfirmBar.style.display  = 'none';
+  regionSizeHint.style.display    = 'none';
+
+  if (preselect) {
+    showRegionConfirmBar(preselect);
+    regionInstruction.style.display = 'none';
+  }
+}
+
+/** Compute scale / offset to fit the captured frame inside the canvas */
+function getFrameLayout() {
+  const fw = capturedFrameCanvas.width;
+  const fh = capturedFrameCanvas.height;
+  const cw = regionCanvas.width;
+  const ch = regionCanvas.height;
+  const scale = Math.min(cw / fw, ch / fh) * 0.97;
+  const ox = (cw - fw * scale) / 2;
+  const oy = (ch - fh * scale) / 2;
+  return { scale, ox, oy, fw, fh };
+}
+
+function screenToFrame(sx, sy) {
+  const { scale, ox, oy } = getFrameLayout();
+  return { x: (sx - ox) / scale, y: (sy - oy) / scale };
+}
+
+function drawRegionOverlay(rect) {
+  const { scale, ox, oy, fw, fh } = getFrameLayout();
+  const cw = regionCanvas.width;
+  const ch = regionCanvas.height;
+
+  regionCtx.clearRect(0, 0, cw, ch);
+  regionCtx.fillStyle = '#000';
+  regionCtx.fillRect(0, 0, cw, ch);
+
+  // Draw the captured frame scaled to fit
+  regionCtx.drawImage(capturedFrameCanvas, ox, oy, fw * scale, fh * scale);
+
+  // Dark overlay over the whole frame
+  regionCtx.fillStyle = 'rgba(0,0,0,0.52)';
+  regionCtx.fillRect(ox, oy, fw * scale, fh * scale);
+
+  if (rect) {
+    const sx1 = rect.x * scale + ox;
+    const sy1 = rect.y * scale + oy;
+    const sw  = rect.w * scale;
+    const sh  = rect.h * scale;
+
+    // Cut out the selection: redraw the frame region without overlay
+    regionCtx.save();
+    regionCtx.beginPath();
+    regionCtx.rect(sx1, sy1, sw, sh);
+    regionCtx.clip();
+    regionCtx.drawImage(capturedFrameCanvas, ox, oy, fw * scale, fh * scale);
+    regionCtx.restore();
+
+    // Dashed selection border
+    regionCtx.save();
+    regionCtx.strokeStyle = '#38bdf8';
+    regionCtx.lineWidth   = 2;
+    regionCtx.setLineDash([6, 3]);
+    regionCtx.strokeRect(sx1, sy1, sw, sh);
+    regionCtx.restore();
+
+    // Corner handles
+    const hs = 7;
+    regionCtx.fillStyle = '#38bdf8';
+    [[sx1, sy1], [sx1 + sw, sy1], [sx1, sy1 + sh], [sx1 + sw, sy1 + sh]]
+      .forEach(([cx, cy]) => regionCtx.fillRect(cx - hs / 2, cy - hs / 2, hs, hs));
+  }
+}
+
+function showRegionConfirmBar(rect) {
+  regionConfirmDims.textContent = `${Math.round(rect.w)} × ${Math.round(rect.h)} px`;
+  regionConfirmBar.style.display = 'flex';
+  regionInstruction.style.display = 'none';
+}
+
+// Region mouse events
+let selRaw = { x1: 0, y1: 0, x2: 0, y2: 0 };
+
+regionCanvas.addEventListener('mousedown', (e) => {
+  if (regionDraw.active) return;
+  regionDraw.active = true;
+  selRaw.x1 = e.clientX; selRaw.y1 = e.clientY;
+  selRaw.x2 = e.clientX; selRaw.y2 = e.clientY;
+  regionConfirmBar.style.display  = 'none';
+  regionSizeHint.style.display    = 'none';
+  regionInstruction.style.display = '';
+});
+
+regionCanvas.addEventListener('mousemove', (e) => {
+  if (!regionDraw.active) return;
+  selRaw.x2 = e.clientX; selRaw.y2 = e.clientY;
+
+  const p1   = screenToFrame(selRaw.x1, selRaw.y1);
+  const p2   = screenToFrame(selRaw.x2, selRaw.y2);
+  const rect = normalizeRect(p1.x, p1.y, p2.x, p2.y);
+  regionDraw.rect = rect;
+  drawRegionOverlay(rect);
+
+  if (Math.abs(selRaw.x2 - selRaw.x1) > 20 && Math.abs(selRaw.y2 - selRaw.y1) > 20) {
+    regionSizeHint.style.display = '';
+    regionSizeHint.style.left    = (e.clientX + 14) + 'px';
+    regionSizeHint.style.top     = (e.clientY + 14) + 'px';
+    regionSizeHint.textContent   = `${Math.round(rect.w)} × ${Math.round(rect.h)}`;
+  }
+});
+
+regionCanvas.addEventListener('mouseup', (e) => {
+  if (!regionDraw.active) return;
+  regionDraw.active = false;
+  selRaw.x2 = e.clientX; selRaw.y2 = e.clientY;
+
+  const p1   = screenToFrame(selRaw.x1, selRaw.y1);
+  const p2   = screenToFrame(selRaw.x2, selRaw.y2);
+  const rect = normalizeRect(p1.x, p1.y, p2.x, p2.y);
+
+  regionSizeHint.style.display = 'none';
+  if (rect.w < 8 || rect.h < 8) return;
+
+  regionDraw.rect = rect;
+  drawRegionOverlay(rect);
+  showRegionConfirmBar(rect);
+});
+
+// Keyboard: Escape cancels
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (!screenRegion.classList.contains('hidden')) {
+      document.getElementById('btn-cancel-region').click();
+    }
+  }
+});
+
+// Confirm region
+document.getElementById('btn-confirm-region').addEventListener('click', () => {
+  if (!regionDraw.rect) return;
+  const rect = clampRect(regionDraw.rect, capturedFrameCanvas.width, capturedFrameCanvas.height);
+  if (rect.w < 4 || rect.h < 4) { showToast('Selection too small', 'error'); return; }
+  onRegionConfirmed(rect);
+});
+
+// Redraw
+document.getElementById('btn-redraw-region').addEventListener('click', () => {
+  regionDraw.rect = null;
+  regionDraw.active = false;
+  drawRegionOverlay(null);
+  regionInstruction.style.display = '';
+  regionConfirmBar.style.display  = 'none';
+});
+
+// Cancel region
+document.getElementById('btn-cancel-region').addEventListener('click', () => {
+  if (captureMode === 'scroll') {
+    // Back to scroll screen (stream still running)
+    showScreen('screen-scroll');
+  } else {
+    capturedFrameCanvas = null;
+    showScreen('screen-mode');
+  }
+});
+
+// Resize: redraw region canvas
+window.addEventListener('resize', () => {
+  if (!screenRegion.classList.contains('hidden') && capturedFrameCanvas) {
+    regionCanvas.width  = window.innerWidth;
+    regionCanvas.height = window.innerHeight;
+    drawRegionOverlay(regionDraw.rect);
+  }
+});
+
+// ── Region confirmed dispatch ─────────────────────────────────────────────────
+function onRegionConfirmed(rect) {
+  if (captureMode === 'fixed') {
+    try { localStorage.setItem(FIXED_REGION_KEY, JSON.stringify(rect)); } catch {}
+    savedFixedRegion = rect;
+    updateFixedTag(rect);
+    finalizeCapture(cropCanvas(capturedFrameCanvas, rect));
+
+  } else if (captureMode === 'scroll') {
+    scrollRegion = rect;
+    const firstStrip = cropCanvas(capturedFrameCanvas, rect);
+    capturedFrameCanvas = null;
+
+    // Initialise stitch canvas with first strip
+    stitchCanvas.width  = firstStrip.width;
+    stitchCanvas.height = firstStrip.height;
+    stitchCtx.drawImage(firstStrip, 0, 0);
+
+    scrollFrameCount = 1;
+    scrollState      = 'awaiting-next';
+    showScreen('screen-scroll');
+    updateScrollUI();
+    updateStitchPreview();
+
+  } else {
+    // Regular region mode
+    finalizeCapture(cropCanvas(capturedFrameCanvas, rect));
+  }
+}
+
+// ── Scroll Capture ────────────────────────────────────────────────────────────
+
+function updateScrollUI() {
+  scrollFrameCountEl.textContent =
+    scrollFrameCount === 1 ? '1 frame' : `${scrollFrameCount} frames`;
+  btnStitchDone.disabled = (scrollFrameCount < 1);
+
+  if (scrollState === 'awaiting-first') {
+    scrollInstructions.innerHTML =
+      '<strong>Step 1:</strong> Scroll the target page to the <em>very top</em>, ' +
+      'then click <strong>Capture First Frame</strong>. ' +
+      'You will be asked to draw a crop region on the captured frame.';
+    btnCaptureFrame.textContent = '📸 Capture First Frame';
+    btnCaptureFrame.disabled    = false;
+  } else {
+    scrollInstructions.innerHTML =
+      '<strong>Step 2:</strong> Switch to your target page and scroll down a section, ' +
+      'then click <strong>Capture Next Frame</strong>. ' +
+      'Repeat until you have captured everything, then click <strong>Done — Stitch It</strong>.';
+    btnCaptureFrame.textContent = '📸 Capture Next Frame';
+    btnCaptureFrame.disabled    = false;
+  }
+}
+
+btnCaptureFrame.addEventListener('click', () => {
+  if (scrollState === 'awaiting-first') {
+    // Grab a still from the live stream and enter region select
+    const frame = grabVideoFrame();
+    if (!frame) { showToast('No video frame available yet — wait a moment.', 'error'); return; }
+    capturedFrameCanvas = frame;
+    showRegionSelect(null); // captureMode stays 'scroll', dispatch in onRegionConfirmed
+
+  } else {
+    // Grab next frame, crop, find overlap, stitch
+    const frame = grabVideoFrame();
+    if (!frame) { showToast('Could not grab frame.', 'error'); return; }
+
+    const newStrip = cropCanvas(frame, scrollRegion);
+    const { overlapOffset, newRows } = stitchNextFrame(newStrip);
+
+    const perPixel = (overlapOffset > 0)
+      ? (overlapOffset / newStrip.height * 100).toFixed(0)
+      : 0;
+
+    if (overlapOffset < 3) {
+      overlapInfoEl.className   = 'overlap-info warn';
+      overlapInfoEl.textContent = `⚠ Low overlap — stitched ${newRows}px of new content (try scrolling less).`;
+    } else {
+      overlapInfoEl.className   = 'overlap-info good';
+      overlapInfoEl.textContent = `✔ ${overlapOffset}px overlap detected (${perPixel}%) — ${newRows}px of new content added.`;
+    }
+
+    scrollFrameCount++;
+    updateScrollUI();
+    updateStitchPreview();
+  }
+});
+
+btnStitchDone.addEventListener('click', () => {
+  stopStream();
+  // Export stitchCanvas as the final result
+  finalizeCapture(stitchCanvas);
+});
+
+document.getElementById('btn-cancel-scroll').addEventListener('click', () => {
+  stopStream();
+  scrollFrameCount = 0;
+  scrollState      = 'awaiting-first';
+  scrollRegion     = null;
+  capturedFrameCanvas = null;
+  overlapInfoEl.textContent = '';
+  showScreen('screen-mode');
+});
+
+// ── Stitch helpers ────────────────────────────────────────────────────────────
+
+/**
+ * Find where the bottom of the existing stitched canvas appears in the new strip.
+ * Returns the row index in newStrip at which the reference content starts.
+ * Appending newStrip from (overlapOffset) rows down gives only new content.
+ */
+function findOverlapOffset(stitched, newStrip) {
+  const w    = Math.min(stitched.width, newStrip.width);
+  const h    = newStrip.height;
+  const refH = Math.min(Math.floor(h * 0.35), 100); // reference block height
+  if (refH < 4) return Math.floor(h * 0.3);
+
+  const step    = Math.max(1, Math.floor(w / 80)); // sample ~80 columns for speed
+  const sampleW = Math.floor(w / step);
+
+  // Reference: bottom refH rows of the already-stitched canvas
+  const sCtx      = stitched.getContext('2d');
+  const refData   = sCtx.getImageData(0, stitched.height - refH, w, refH);
+
+  // New strip data
+  const nCtx      = newStrip.getContext('2d');
+  const newData   = nCtx.getImageData(0, 0, w, h);
+
+  function getLuma(data, imgW, startRow, numRows) {
+    const arr = new Float32Array(sampleW * numRows);
+    for (let r = 0; r < numRows; r++) {
+      for (let c = 0; c < sampleW; c++) {
+        const px = ((startRow + r) * imgW + c * step) * 4;
+        arr[r * sampleW + c] =
+          0.299 * data.data[px] + 0.587 * data.data[px + 1] + 0.114 * data.data[px + 2];
+      }
+    }
+    return arr;
+  }
+
+  const refLuma  = getLuma(refData, w, 0, refH);
+  const maxStart = h - refH;
+
+  let bestSAD    = Infinity;
+  let bestOffset = Math.floor(h * 0.3); // safe fallback
+
+  for (let row = 0; row <= maxStart; row++) {
+    const testLuma = getLuma(newData, w, row, refH);
+    let sad = 0;
+    for (let i = 0; i < refLuma.length; i++) {
+      sad += Math.abs(refLuma[i] - testLuma[i]);
+    }
+    if (sad < bestSAD) { bestSAD = sad; bestOffset = row; }
+  }
+
+  return bestOffset;
+}
+
+/**
+ * Append the new strip to the stitchCanvas, removing the detected overlap rows.
+ * Returns { overlapOffset, newRows }.
+ */
+function stitchNextFrame(newStrip) {
+  const overlapOffset = findOverlapOffset(stitchCanvas, newStrip);
+  const newRows = Math.max(1, newStrip.height - overlapOffset);
+
+  const combined    = document.createElement('canvas');
+  combined.width    = Math.max(stitchCanvas.width, newStrip.width);
+  combined.height   = stitchCanvas.height + newRows;
+  const ctx2 = combined.getContext('2d');
+
+  // Copy existing stitched content
+  ctx2.drawImage(stitchCanvas, 0, 0);
+
+  // Append new content (skip the overlapping top rows of newStrip)
+  ctx2.drawImage(
+    newStrip,
+    0, overlapOffset, newStrip.width, newRows,   // src: skip overlap rows
+    0, stitchCanvas.height, newStrip.width, newRows // dst: append at bottom
+  );
+
+  // Write back to stitchCanvas
+  stitchCanvas.width  = combined.width;
+  stitchCanvas.height = combined.height;
+  stitchCtx.drawImage(combined, 0, 0);
+
+  return { overlapOffset, newRows };
+}
+
+function updateStitchPreview() {
+  const container = document.getElementById('scroll-stitch-preview');
+  const maxW = container.clientWidth - 4;
+  const scale = Math.min(1, maxW / stitchCanvas.width);
+  stitchCanvas.style.width  = Math.round(stitchCanvas.width  * scale) + 'px';
+  stitchCanvas.style.height = Math.round(stitchCanvas.height * scale) + 'px';
+  // Scroll to bottom to show latest addition
+  container.scrollTop = container.scrollHeight;
+}
+
+// ── Shared utilities ──────────────────────────────────────────────────────────
+
+function normalizeRect(x1, y1, x2, y2) {
+  return {
+    x: Math.min(x1, x2),
+    y: Math.min(y1, y2),
+    w: Math.abs(x2 - x1),
+    h: Math.abs(y2 - y1)
+  };
+}
+
+function clampRect(rect, maxW, maxH) {
+  const x = Math.max(0, Math.min(rect.x, maxW - 1));
+  const y = Math.max(0, Math.min(rect.y, maxH - 1));
+  return { x, y, w: Math.min(rect.w, maxW - x), h: Math.min(rect.h, maxH - y) };
+}
+
+function cropCanvas(src, rect) {
+  const c = document.createElement('canvas');
+  c.width  = Math.round(rect.w);
+  c.height = Math.round(rect.h);
+  c.getContext('2d').drawImage(
+    src,
+    Math.round(rect.x), Math.round(rect.y), Math.round(rect.w), Math.round(rect.h),
+    0, 0, c.width, c.height
+  );
+  return c;
+}
+
+// ── Finalize capture ─────────────────────────────────────────────────────────
+// ── Detect opener type ────────────────────────────────────────────────────────
+// Returns 'writer' | 'imageeditor' | 'none'
+function detectOpener() {
+  try {
+    if (!window.opener || window.opener.closed) return 'none';
+    const title = window.opener.document.title || '';
+    if (/image\s*editor/i.test(title)) return 'imageeditor';
+    if (/bao\s*writer|enhanced\s*writer|writer/i.test(title)) return 'writer';
+    return 'opener'; // opener exists but we can't identify it — treat like writer
+  } catch {
+    // Cross-origin or access denied — opener exists but we can't read its title
+    return 'opener';
+  }
+}
+
+function finalizeCapture(canvas) {
+  captureDataURL = canvas.toDataURL('image/png');
+  previewImg.src = captureDataURL;
+  previewInfo.textContent = `${canvas.width} × ${canvas.height} px`;
+  bringCaptureWindowToFront();
+
+  const destination = destinationSelect ? destinationSelect.value : captureDestination;
+  if (destination === 'writer') {
+    if (sendCaptureToOpener(true)) return;
+    showToast('Writer not found — showing preview instead.', 'warn');
+  } else if (destination === 'imageeditor') {
+    if (openCaptureInImageEditor(true)) return;
+    showToast('Could not auto-open Image Editor — showing preview.', 'warn');
+  }
+
+  const openerType = detectOpener();
+  const btnOpener = document.getElementById('btn-send-to-opener');
+  const btnEditor = document.getElementById('btn-open-in-editor');
+
+  if (openerType === 'imageeditor') {
+    // Opened from Image Editor — single button, load into the editor
+    btnOpener.style.display = 'none';
+    btnEditor.textContent   = '🖼 Send to Image Editor';
+    btnEditor.style.display = '';
+  } else if (openerType === 'writer' || openerType === 'opener') {
+    // Opened from Writer — offer both paths
+    btnOpener.textContent   = '📄 Insert into Writer';
+    btnOpener.style.display = '';
+    btnEditor.textContent   = '🖼 Annotate in Image Editor…';
+    btnEditor.style.display = '';
+  } else {
+    // Standalone — neither, just download / copy
+    btnOpener.style.display = 'none';
+    btnEditor.style.display = 'none';
+  }
+
+  showScreen('screen-preview');
+}
+
+// ── Preview & Export actions ─────────────────────────────────────────────────
+
+function sendCaptureToOpener(autoClose = false) {
+  if (!window.opener || window.opener.closed) {
+    return false;
+  }
+  window.opener.postMessage({ type: 'screen-capture-result', dataURL: captureDataURL }, '*');
+  showToast('Sent!', 'success');
+  if (autoClose) setTimeout(() => window.close(), 900);
+  return true;
+}
+
+function openCaptureInImageEditor(autoClose = false) {
+  const openerType = detectOpener();
+
+  if (openerType === 'imageeditor') {
+    // Opener IS the Image Editor — just send directly
+    window.opener.postMessage({ type: 'screen-capture-result', dataURL: captureDataURL }, '*');
+    showToast('Sent to Image Editor!', 'success');
+    if (autoClose) setTimeout(() => window.close(), 900);
+    return true;
+  }
+
+  // Open a fresh Image Editor window and send capture once it signals ready
+  const editorWin = window.open('ImageEditor.html', 'BaoImageEditor',
+    'width=1200,height=820,menubar=no,toolbar=no,location=no,resizable=yes,scrollbars=yes');
+
+  if (!editorWin) {
+    showToast('Could not open Image Editor — allow popups and try again.', 'error');
+    return false;
+  }
+
+  showToast('Opening Image Editor…');
+
+  const payload = { type: 'screen-capture-result', dataURL: captureDataURL };
+  let sent = false;
+
+  // Listen for the editor's ready signal, then send exactly once
+  function onEditorReady(ev) {
+    if (!ev.data || ev.data.type !== 'screen-capture-ready') return;
+    if (sent) return;
+    sent = true;
+    window.removeEventListener('message', onEditorReady);
+    clearTimeout(giveUpTimer);
+    editorWin.postMessage(payload, '*');
+    showToast('Opened in Image Editor — annotate and use Insert to send back.', 'success');
+    if (autoClose) setTimeout(() => window.close(), 900);
+  }
+  window.addEventListener('message', onEditorReady);
+
+  // Ping the editor repeatedly until it answers (it may not be ready immediately)
+  let pingCount = 0;
+  const pingInterval = setInterval(() => {
+    if (sent || editorWin.closed) { clearInterval(pingInterval); return; }
+    try { editorWin.postMessage({ type: 'screen-capture-ready-check' }, '*'); } catch {}
+    if (++pingCount >= 60) clearInterval(pingInterval); // stop after 6 s
+  }, 100);
+
+  // Give up after 8 s
+  const giveUpTimer = setTimeout(() => {
+    if (sent) return;
+    clearInterval(pingInterval);
+    window.removeEventListener('message', onEditorReady);
+    showToast('Image Editor took too long to respond — try again.', 'error');
+    // In auto route mode, fall back to preview so user can continue manually.
+    if (autoClose) showScreen('screen-preview');
+  }, 8000);
+
+  return true;
+}
+
+// Send directly to opener (Writer insert-at-cursor, or Image Editor load)
+document.getElementById('btn-send-to-opener').addEventListener('click', () => {
+  if (!sendCaptureToOpener(true)) {
+    showToast('Opener window not found — download instead.', 'error');
+  }
+});
+
+// Open Image Editor in a new popup and send the capture to it
+document.getElementById('btn-open-in-editor').addEventListener('click', () => {
+  openCaptureInImageEditor(false);
+});
+
+document.getElementById('btn-download-capture').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.href     = captureDataURL;
+  a.download = 'capture-' + Date.now() + '.png';
+  a.click();
+});
+
+document.getElementById('btn-copy-capture').addEventListener('click', async () => {
+  try {
+    const blob = await (await fetch(captureDataURL)).blob();
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    showToast('Copied to clipboard!', 'success');
+  } catch {
+    showToast('Copy failed — try downloading instead.', 'error');
+  }
+});
+
+document.getElementById('btn-recapture').addEventListener('click', () => {
+  captureDataURL      = null;
+  capturedFrameCanvas = null;
+  scrollFrameCount    = 0;
+  scrollState         = 'awaiting-first';
+  scrollRegion        = null;
+  overlapInfoEl.textContent = '';
+  showScreen('screen-mode');
+});
+
+// ── Mode buttons ─────────────────────────────────────────────────────────────
+document.getElementById('mode-region').addEventListener('click', () => startCapture('region'));
+document.getElementById('mode-fixed' ).addEventListener('click', () => startCapture('fixed'));
+document.getElementById('mode-scroll').addEventListener('click', () => startCapture('scroll'));
+document.getElementById('btn-cancel-mode').addEventListener('click', () => window.close());
+
+// ── Fixed region tag helper ──────────────────────────────────────────────────
+function updateFixedTag(rect) {
+  const tag = document.getElementById('fixed-region-tag');
+  tag.textContent = `Saved: ${Math.round(rect.w)} × ${Math.round(rect.h)} px`;
+  tag.classList.add('saved');
+  tag.style.display = 'inline-block';
+}
+
+// ── Relay image-editor-result back to Writer ─────────────────────────────────
+// When the Image Editor was opened by ScreenCapture (which was itself opened by
+// Writer), window.opener inside ImageEditor points to ScreenCapture, not Writer.
+// So we relay the message up the chain here.
+window.addEventListener('message', (ev) => {
+  if (!ev.data || ev.data.type !== 'image-editor-result') return;
+  if (window.opener) {
+    window.opener.postMessage(ev.data, '*');
+  }
+});
+
+// ── Boot ─────────────────────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,134 @@
+[
+  {
+    "id": "script-styled",
+    "name": "Script Styled",
+    "description": "Title line + divider + intro paragraph until first blank line + styled body paragraphs.",
+    "title": {
+      "tag": "h1",
+      "fontFamily": "Georgia, Times New Roman, serif",
+      "fontSize": 34,
+      "color": "#b91c1c",
+      "fontWeight": "700"
+    },
+    "intro": {
+      "fontFamily": "Segoe UI, Arial, sans-serif",
+      "fontSize": 17,
+      "color": "#1f2937",
+      "lineHeight": 1.55,
+      "fontWeight": "400"
+    },
+    "body": {
+      "fontFamily": "Calibri, Arial, sans-serif",
+      "fontSize": 15,
+      "color": "#111827",
+      "lineHeight": 1.55,
+      "fontWeight": "400",
+      "lastParagraphAsList": false,
+      "listDelimiter": ";"
+    },
+    "hr": {
+      "enabled": true,
+      "borderTop": "2px solid #b91c1c",
+      "margin": "0.45em 0 0.9em"
+    }
+  },
+  {
+    "id": "simple",
+    "name": "Simple",
+    "description": "Simple format, can be used as a Template reset",
+    "title": {
+      "tag": "h1",
+      "fontFamily": "Georgia, Times New Roman, serif",
+      "fontSize": 15,
+      "color": "#000000",
+      "fontWeight": "400"
+    },
+    "intro": {
+      "fontFamily": "Calibri, Arial, sans-serif",
+      "fontSize": 15,
+      "color": "#1f2937",
+      "lineHeight": 1.55,
+      "fontWeight": "400"
+    },
+    "body": {
+      "fontFamily": "Calibri, Arial, sans-serif",
+      "fontSize": 15,
+      "color": "#111827",
+      "lineHeight": 1.55,
+      "fontWeight": "400",
+      "lastParagraphAsList": false,
+      "listDelimiter": ";"
+    },
+    "hr": {
+      "enabled": false,
+      "borderTop": "2px solid #000000",
+      "margin": "0.45em 0 0.9em"
+    }
+  },
+  {
+    "id": "style-3",
+    "name": "Style 3",
+    "description": "Title line + divider + intro paragraph until first blank line + styled body paragraphs.",
+    "title": {
+      "tag": "h1",
+      "fontFamily": "Georgia, Times New Roman, serif",
+      "fontSize": 26,
+      "color": "#49e52a",
+      "fontWeight": "700"
+    },
+    "intro": {
+      "fontFamily": "Segoe UI, Arial, sans-serif",
+      "fontSize": 17,
+      "color": "#1f2937",
+      "lineHeight": 1.55,
+      "fontWeight": "700"
+    },
+    "body": {
+      "fontFamily": "Calibri, Arial, sans-serif",
+      "fontSize": 15,
+      "color": "#111827",
+      "lineHeight": 1.55,
+      "fontWeight": "400",
+      "lastParagraphAsList": false,
+      "listDelimiter": ";"
+    },
+    "hr": {
+      "enabled": true,
+      "borderTop": "2px solid #49e52a",
+      "margin": "0.45em 0 0.9em"
+    }
+  },
+  {
+    "id": "style-4-list",
+    "name": "Style 4 (List)",
+    "description": "Title line + divider +List",
+    "title": {
+      "tag": "h1",
+      "fontFamily": "Georgia, Times New Roman, serif",
+      "fontSize": 26,
+      "color": "#49e52a",
+      "fontWeight": "700"
+    },
+    "intro": {
+      "fontFamily": "Segoe UI, Arial, sans-serif",
+      "fontSize": 17,
+      "color": "#1f2937",
+      "lineHeight": 1.55,
+      "fontWeight": "700"
+    },
+    "body": {
+      "fontFamily": "Calibri, Arial, sans-serif",
+      "fontSize": 15,
+      "color": "#111827",
+      "lineHeight": 1.55,
+      "fontWeight": "400",
+      "lastParagraphAsList": true,
+      "listDelimiter": ";"
+    },
+    "hr": {
+      "enabled": true,
+      "borderTop": "2px solid #49e52a",
+      "margin": "0.45em 0 0.9em"
+    }
+  }
+]
